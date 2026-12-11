@@ -87,7 +87,7 @@ Die Rechner-Endpunkte (`/api/tarifversionen/...`) gibt es unverändert auch hier
 
 | Nr | Punkt |
 |---|---|
-| G-01 | Angebotspreis in der Anfrage = Jahresbeitrag netto (ohne Versicherungsteuer) des Hauptangebots. Bitte bestätigen, welcher Wert heute in die Angebotsdatenbank geht. |
+| G-01 | Angebotspreis in der Anfrage = Jahresbeitrag netto (ohne Versicherungsteuer) des Hauptangebots. Vom Fachbereich bestätigt (Arn, 11.12.2026). |
 | G-02 | Statusübergänge sind nach der Lesart der Analyse (Kap. 5.1) erzwungen; im Altsystem waren sie frei. Mit dem Fachbereich abstimmen. |
 | G-03 | Layout des Angebots-PDF ist ein erster Vorschlag aus den Ergebnisdaten, kein 1:1-Nachbau der Output-Blätter (O-01). |
 | G-04 | Mailtexte sind aus den HTML-Vorlagen des Core-Add-ins 1.0.6 übernommen und als Vorlagen im Code; eine Vorlagenverwaltung mit Versionen folgt. |
