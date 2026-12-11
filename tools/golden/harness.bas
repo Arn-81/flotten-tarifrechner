@@ -1,12 +1,12 @@
 Public HarnessLast As String
-Function MsgBox(Prompt, Optional Buttons = 0, Optional Title = "") As Integer
+Function HMsgBox(Prompt, Optional Buttons = 0, Optional Title = "") As Integer
   HarnessLog "MSG: " & Prompt
   If InStr(Prompt, "violett") > 0 Then
-    MsgBox = 7
+    HMsgBox = 7
   ElseIf (Buttons And 4) = 4 Then
-    MsgBox = 6
+    HMsgBox = 6
   Else
-    MsgBox = 1
+    HMsgBox = 1
   End If
 End Function
 Function Ping()
@@ -15,7 +15,9 @@ End Function
 Sub RunPruef()
   On Error GoTo EH
   HarnessLog "startPruef"
+  Sheets("Gesamt-Flotte").Visible = True
   Gesamtflotte_einlesen True
+  If Not Sheets("Gesamt-Flotte").Visible Then HarnessLog "GESAMT_OK"
   HarnessLog "endPruef"
   Exit Sub
 EH:
@@ -24,7 +26,9 @@ End Sub
 Sub RunMain()
   On Error GoTo EH
   HarnessLog "start"
+  Sheets("VolumenKontrolle").Visible = False
   Ergänzen_Prüfen
+  If Sheets("VolumenKontrolle").Visible Then HarnessLog "VOLUMENKONTROLLE"
   HarnessLog "end"
   Exit Sub
 EH:
@@ -187,3 +191,7 @@ Sub HarnessSort()
     Next s
   Next i
 End Sub
+' Berechtigungen des Testfalls (statt Benutzer-ID-Listen und Kennwort des Originals), aus Vermerk!Y2
+Function HarnessFlag(name As String) As Boolean
+  HarnessFlag = InStr("," & ThisComponent.Sheets.getByName("Vermerk").getCellByPosition(24, 1).String & ",", "," & name & ",") > 0
+End Function

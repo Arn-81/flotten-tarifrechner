@@ -5,11 +5,17 @@
   "RunMain: ok",
   "RunVK: ok",
   "startPruef",
+  "MSG: Deine Angaben zur Gesamt-Flotte sind vollständig und widerspruchsfrei. Du wirst weitergeleitet zur Eingabe der Einzelfahrzeuge.",
+  "GESAMT_OK",
   "endPruef",
   "start",
+  "MSG: Auffälligkeit: Es gibt in dieser Flotte Fahrzeuge im Güterverkehr, obwohl die Flotte zur Branche Handwerk gehört. Das könnte inplausibel sein. Bist du sicher, dass deine Angaben korrekt sind? (Bei 'Nein' werden Sie zur Flotten-Eingabe zurücknavigiert und können Korrekturen vornehmen.)",
+  "MSG: Du wirst zur Kontrolle der Angaben über Volumen und Struktur der Schadenvergangenheit weitergeleitet.",
+  "VOLUMENKONTROLLE",
   "end",
   "startVK",
   "ERGEBNIS| 9066| 11509| 96| 20671| 20671| .05|False| 150| 750| 200|FT 2026 Version 01 Testflotte A TEST01 a 4950100 12/07/2026",
+  "MSG: Die Flotten-Berechnung ist erfolgreich beendet. Du erhältst eine separate Excel-Datei für den Kunden. Diese Datei musst du bitte selbst abspeichern. Der Flottenrechner steht als noch geöffnetes Fenster weiterhin zur Verfügung; die Einträge können noch verändert oder ergänzt werden.",
   "endVK"
  ],
  "flotte": [

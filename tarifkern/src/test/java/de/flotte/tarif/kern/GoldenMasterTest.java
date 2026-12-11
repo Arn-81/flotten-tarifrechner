@@ -104,6 +104,25 @@ class GoldenMasterTest {
             }
         }
 
+        // Dialogtexte (MsgBox) in Reihenfolge
+        List<String> msgErw = new ArrayList<>();
+        boolean gesamtOk = false;
+        for (JsonNode l : erwartet.path("log")) {
+            if (l.asText().startsWith("MSG: ")) {
+                msgErw.add(norm(l.asText().substring(5)));
+            }
+            if (l.asText().equals("GESAMT_OK")) {
+                gesamtOk = true;
+            }
+        }
+        List<String> msgIst = e.meldungen().stream().map(m -> norm(m.text())).toList();
+        if (!msgErw.equals(msgIst)) {
+            abweichungen.add("Meldungen:\n  erwartet " + msgErw + "\n  ist      " + msgIst);
+        }
+        if (!gesamtOk) {
+            assertEquals("GESAMTFLOTTE_UNVOLLSTAENDIG", e.status(), "Pruefung Gesamt-Flotte schlaegt im Original fehl");
+        }
+
         // Fahrzeugzeilen A..V
         JsonNode fz = erwartet.path("flotte");
         for (int r = 0; r < fz.size(); r++) {
@@ -191,6 +210,10 @@ class GoldenMasterTest {
         return new Berechtigung(benutzer, n.path("underwriter").asBoolean(), n.path("underwriterEng").asBoolean(),
                 n.path("erweiterteVersion").asBoolean(), n.path("supervisor").asBoolean(),
                 n.path("aoBerechtigt").asBoolean());
+    }
+
+    private static String norm(String s) {
+        return s == null ? "" : s.replaceAll("\\s+", " ").trim();
     }
 
     private static double num(String s) {

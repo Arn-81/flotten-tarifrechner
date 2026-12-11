@@ -70,6 +70,8 @@ for i,row in enumerate(case["flotte"]):
     for j,v in enumerate(row):
         if v is not None and v!="": setc(fl,f"{cols[j]}{6+i}",v)
 for k,v in case.get("migration",{}).items(): setc(S.getByName("Migration"),k,v)
+_b=case.get("berechtigung",{})
+S.getByName("Vermerk").getCellByPosition(24,1).setString(",".join(k for k,v in _b.items() if v is True))
 doc.calculateAll()
 import re
 doc.BasicLibraries.loadLibrary("VBAProject")
@@ -85,10 +87,23 @@ m1=re.sub(r"(Sheets\(\"[^\"]+\"\)\.|ActiveSheet\.)?Cells\(([^()]+),\s*([^()]+)\)
 # Datumswerte: Eingaben liegen als Excel-Seriennummer vor (in Excel: Datumszelle -> IsDate = True)
 m1=m1.replace('Datum = "26.04.1968"','Datum = DateSerial(1968, 4, 26)').replace("IsDate(Cells(","HIsDate(Cells(")
 m1=m1.replace("Application.WorksheetFunction.Max(","HMax(").replace("Application.WorksheetFunction.Min(","HMin(")
+# Standardeigenschaft: Excel wertet Funktion(Cells(..)) mit .Value aus, LibreOffice nicht immer (z. B. IsNumeric, IsEmpty)
+m1=re.sub(r'(\b(?:IsNumeric|IsEmpty|Trim\$?|LCase|UCase|Val|CStr|Len|CDbl|CLng|CInt|Int)\()((?:Sheets\("[^"]*"\)\.)?Cells\([^()]*\))\)',r'\1\2.Value)',m1)
+# Berechtigungen: Benutzer-ID-Listen und Kennwortpruefung des Originals durch Testfall-Flags ersetzen (keine IDs/Kennwoerter im Repo)
+m1=re.sub(r"Sub Underwriter_schreibenlesen\(auchschreiben As Boolean\).*?\nEnd Sub",
+          "Sub Underwriter_schreibenlesen(auchschreiben As Boolean)\n  Underwriter = HarnessFlag(\"underwriter\")\n  Underwriter_eng = HarnessFlag(\"underwriterEng\")\nEnd Sub",m1,count=1,flags=re.S)
+_kw="  ' Fzg-Nachlass-Spalte auf dem Flotten-Blatt genau dann anzeigen"
+assert _kw in m1, "Kennwort-Block nicht gefunden"
+m1=m1.replace(_kw,"  If HarnessFlag(\"erweiterteVersion\") Then UWKBVersion = True\n  If HarnessFlag(\"supervisor\") Then\n    UWKBVersion = True\n    SupervisorVersion = True\n  End If\n"+_kw,1)
+# MsgBox: LibreOffice bevorzugt die eingebaute Funktion, daher explizit auf die Harness-Variante umleiten
+m1=re.sub(r"\bMsgBox\b","HMsgBox",m1)
 _ls=m1.split("\n")
+_sub="?"; _start=0
 for _i,_l in enumerate(_ls):
+    _m=re.match(r"\s*(?:Private |Public )?(?:Sub|Function) (\w+)",_l)
+    if _m: _sub=_m.group(1); _start=_i
     if re.search(r"\bFatal_Error\s*$",_l) and "Sub Fatal_Error" not in _l:
-        _ls[_i]=_l.replace("Fatal_Error",f"HarnessLog \"FE@{_i}\": Fatal_Error")
+        _ls[_i]=_l.replace("Fatal_Error",f"HarnessLog \"FE@{_sub}+{_i-_start}\": Fatal_Error")
 m1="\n".join(_ls)
 m1=m1.replace("Sub holfaktor(Sparte As Byte, Merkmal As String, Ausprägung_num As Long, Ausprägung_char As String)","Sub holfaktor(Sparte As Byte, Merkmal As String, Ausprägung_num As Long, Ausprägung_char As String)\n  HarnessLast = \"holfaktor \" & Sparte & \" \" & Merkmal & \" \" & Ausprägung_num & \" \" & Ausprägung_char")
 # Phase 1: Kunden-Output-Blaetter und Kopie in neue Arbeitsmappe nicht ausfuehren, stattdessen Endergebnisse protokollieren
@@ -97,7 +112,11 @@ assert _out_block.search(m1), "Output-Block nicht gefunden"
 m1=_out_block.sub("' harness: Output-Blaetter (Phase 2) uebersprungen", m1, count=1)
 _kopie='  Sheets("Angebote " & Art).Copy\n'
 assert _kopie in m1, "Kopie-Zeile nicht gefunden"
-m1=m1.replace(_kopie,'  HarnessLog "ERGEBNIS|" & Str(BeitragGesamt_KH) & "|" & Str(BeitragGesamt_Kasko) & "|" & Str(BeitragGesamt_VSV) & "|" & Str(BeitragGesamt_Gesamt) & "|" & Str(BeitragGesamt_Saison) & "|" & Str(Istgröße) & "|" & Prüf_Rahm & "|" & Str(DSBKH) & "|" & Str(DSBKV) & "|" & Str(DSBKT) & "|" & Stempel\n  Exit Sub\n',1)
+# Abschlussmeldungen des Originals (stehen hinter dem Output-Teil) vor dem Abbruch ausgeben
+_schluss=re.search(r"  ' Hinweis über Nicht-Integration Fzg-spezifischer Nachlässe:\n(.*?\n  End If\n.*?\n  End If\n)", m1, re.S)
+assert _schluss, "Abschlussmeldungen nicht gefunden"
+_kopie_neu_prefix=_schluss.group(1).replace('  Sheets("Spezifikationen").Select\n','')
+m1=m1.replace(_kopie,'  HarnessLog "ERGEBNIS|" & Str(BeitragGesamt_KH) & "|" & Str(BeitragGesamt_Kasko) & "|" & Str(BeitragGesamt_VSV) & "|" & Str(BeitragGesamt_Gesamt) & "|" & Str(BeitragGesamt_Saison) & "|" & Str(Istgröße) & "|" & Prüf_Rahm & "|" & Str(DSBKH) & "|" & Str(DSBKV) & "|" & Str(DSBKT) & "|" & Stempel\n'+_kopie_neu_prefix+'  Exit Sub\n',1)
 m1=re.sub(r"Sub SortierenWKZ\(\).*?End Sub","Sub SortierenWKZ()\n  ' Harness: LibreOffice kennt das Excel-Sort-Objekt nicht, Excel-Regeln in HarnessSort nachgebildet\n  HarnessSort\nEnd Sub",m1,flags=re.S)
 m1=m1.replace("Sub Fatal_Error()","Sub Fatal_Error()\n  HarnessLog HarnessLast\n  HarnessLog \"FATAL_ERROR\"",1)
 if case.get("trace"):
@@ -124,12 +143,20 @@ def run(name, mod="Harness"):
         log.append(name+": ok")
     except Exception as e:
         log.append(name+": "+str(e)[:300])
+def vermerk():
+    vm=S.getByName("Vermerk"); r=1; l=[]
+    while vm.getCellByPosition(25,r).String!="":
+        l.append(vm.getCellByPosition(25,r).String); r+=1
+    return l
 run("Ping"); run("RunPruef")
-for _n in S.ElementNames: S.getByName(_n).IsVisible=True
-run("RunMain")
-for _n in S.ElementNames: S.getByName(_n).IsVisible=True
-if case.get("volumenkontrolle",True):
-    run("RunVK")
+# Wie in der Oberflaeche: Flotten-Blatt erst nach erfolgreicher Pruefung der Gesamt-Flotte erreichbar
+if "GESAMT_OK" in vermerk():
+    for _n in S.ElementNames: S.getByName(_n).IsVisible=True
+    run("RunMain")
+    for _n in S.ElementNames: S.getByName(_n).IsVisible=True
+    # VolumenKontrolle nur, wenn das Original dorthin weitergeleitet hat
+    if case.get("volumenkontrolle",True) and any(x.startswith("VOLUMENKONTROLLE") for x in vermerk()):
+        run("RunVK")
 doc.calculateAll()
 vm=S.getByName("Vermerk")
 r=1

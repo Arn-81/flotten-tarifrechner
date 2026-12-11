@@ -2200,8 +2200,16 @@ public final class Modul1 extends Modul1Gesamtflotte {
                         + "Gesamt-Flotte wird berücksichtigt). Du musst also das Angebots-Blatt ggf. manuell "
                         + "überarbeiten. ", vbInformation + vbOKOnly, "Flottenrechner-Navigator");
             }
-            MsgBox("Die Flotten-Berechnung ist erfolgreich beendet.", vbOKOnly + vbInformation,
-                    "Flottenrechner-Navigator");
+            if (Underwriter) {
+                MsgBox("Die Flotten-Berechnung ist erfolgreich beendet.", vbOKOnly + vbInformation,
+                        "Flottenrechner-Navigator");
+            } else {
+                MsgBox("Die Flotten-Berechnung ist erfolgreich beendet. Du erhältst eine separate Excel-Datei "
+                        + "für den Kunden. Diese Datei musst du bitte selbst abspeichern. "
+                        + "Der Flottenrechner steht als noch geöffnetes Fenster weiterhin zur Verfügung; "
+                        + "die Einträge können noch verändert oder ergänzt werden.", vbOKOnly + vbInformation,
+                        "Flottenrechner-Navigator");
+            }
             endergebnis = e;
         }
     }
