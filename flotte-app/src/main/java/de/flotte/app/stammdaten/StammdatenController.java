@@ -48,12 +48,12 @@ public class StammdatenController {
                                   String organisationseinheit, String servicebereich, String inkassoart,
                                   String maklersammelnummer, String betreuer, String anrede, String email,
                                   String emailCc, LocalDate gueltigVon, LocalDate gueltigBis, Boolean aktiv,
-                                  Long version) {
+                                  Long version, String vertriebswegBestand) {
         public static VermittlerDaten von(Vermittler v) {
             return v == null ? null : new VermittlerDaten(v.getId(), v.getVermittlerNr(), v.getName(),
                     v.getVertriebsweg(), v.getOrganisationseinheit(), v.getServicebereich(), v.getInkassoart(),
                     v.getMaklersammelnummer(), v.getBetreuer(), v.getAnrede(), v.getEmail(), v.getEmailCc(),
-                    v.getGueltigVon(), v.getGueltigBis(), v.isAktiv(), v.getVersion());
+                    v.getGueltigVon(), v.getGueltigBis(), v.isAktiv(), v.getVersion(), v.getVertriebswegBestand());
         }
     }
 
@@ -117,7 +117,8 @@ public class StammdatenController {
                             d.maklersammelnummer(), d.betreuer(), d.anrede() != null ? d.anrede() : v.getAnrede(),
                             d.email() != null ? d.email() : v.getEmail(),
                             d.emailCc() != null ? d.emailCc() : v.getEmailCc(), d.gueltigVon(), d.gueltigBis(),
-                            d.aktiv(), null));
+                            d.aktiv(), null,
+                            d.vertriebswegBestand() != null ? d.vertriebswegBestand() : v.getVertriebswegBestand()));
                     Map<String, Object> nachher = abbild(v);
                     if (!vorher.equals(nachher)) {
                         audit.aenderungen("VERMITTLER", v.getId(), vorher, nachher);
@@ -160,6 +161,7 @@ public class StammdatenController {
         v.setGueltigVon(d.gueltigVon());
         v.setGueltigBis(d.gueltigBis());
         v.setAktiv(d.aktiv() == null || d.aktiv());
+        v.setVertriebswegBestand(leer(d.vertriebswegBestand()));
     }
 
     private static Map<String, Object> abbild(Vermittler v) {
@@ -178,6 +180,7 @@ public class StammdatenController {
         m.put("gueltigVon", v.getGueltigVon());
         m.put("gueltigBis", v.getGueltigBis());
         m.put("aktiv", v.isAktiv());
+        m.put("vertriebswegBestand", v.getVertriebswegBestand());
         return m;
     }
 

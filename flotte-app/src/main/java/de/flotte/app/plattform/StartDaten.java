@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,7 @@ import de.flotte.tarif.web.TarifkernRegister;
  * Personendaten aus den Access-Datenbanken verwendet.
  */
 @Component
+@Order(1)
 public class StartDaten implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(StartDaten.class);
@@ -113,12 +115,14 @@ public class StartDaten implements ApplicationRunner {
     /** Erfundene Benutzer, Vermittler und Rahmenvertraege zum Ausprobieren (Passwort jeweils „flotte123“). */
     private void demo() {
         String pw = verschluesselung.encode("flotte123");
-        nutzer("uw1", "Underwriter Eins", "underwriter", pw, AppRolle.SACHBEARBEITUNG, AppRolle.LESEN);
+        nutzer("uw1", "Underwriter Eins", "underwriter", pw, AppRolle.SACHBEARBEITUNG, AppRolle.SANIERUNG,
+                AppRolle.LESEN);
         nutzer("uw2", "Underwriterin Zwei", "underwriter-eng", pw, AppRolle.SACHBEARBEITUNG, AppRolle.LESEN);
         nutzer("sv1", "Supervision Test", "supervisor", pw, AppRolle.SACHBEARBEITUNG, AppRolle.STAMMDATEN,
-                AppRolle.LESEN);
+                AppRolle.SANIERUNG, AppRolle.LESEN);
         nutzer("ao1", "Außendienst Test", "vertrieb", pw, AppRolle.SACHBEARBEITUNG, AppRolle.LESEN);
         nutzer("lese1", "Nur Lesen", "vertrieb", pw, AppRolle.LESEN);
+        nutzer("sandra", "Bot Sandra (Test)", "backoffice", pw, AppRolle.BOT);
 
         Vermittler m = vermittler("9999-0001", "Demo Maklerhaus GmbH", Vertriebsweg.MAKLER, "Makler VD Nord",
                 "SB Hamburg", "Vermittlerinkasso", "makler@demo.test");
@@ -126,7 +130,7 @@ public class StartDaten implements ApplicationRunner {
                 "SB Stuttgart", "Direktinkasso", "agentur@demo.test");
         vertrag(Nummern.rahmenpolice(9999901), "Demo Spedition AG", m);
         vertrag(Nummern.rahmenpolice(9999902), "Demo Handwerksbetrieb KG", ag);
-        LOG.info("Demo-Daten angelegt: Benutzer uw1, uw2, sv1, ao1, lese1 (Passwort flotte123).");
+        LOG.info("Demo-Daten angelegt: Benutzer uw1, uw2, sv1, ao1, lese1, sandra (Passwort flotte123).");
     }
 
     private void nutzer(String kennung, String name, String tarifrolle, String hash, AppRolle... rollen) {

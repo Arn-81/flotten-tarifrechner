@@ -111,3 +111,29 @@ button.chip .anzahl { color: var(--leise); font-weight: 400; margin-left: 0.2rem
 .version.v-versendet { color: #1d6b38; }
 .version.v-verworfen { color: var(--leise); text-decoration: line-through; }
 ol.phasen li.uebersprungen { color: #aab2bd; }
+
+/* Modul Sanierung */
+nav.unternav { position: static; display: flex; gap: 0.2rem; padding: 0; margin: 0 0 0.8rem; background: none; border: none; border-bottom: 1px solid var(--rand); flex-wrap: wrap; }
+nav.unternav a { padding: 0.45rem 0.8rem; color: var(--leise); text-decoration: none; border-bottom: 2px solid transparent; }
+nav.unternav a.aktiv { color: var(--akzent); border-bottom-color: var(--akzent); font-weight: 600; }
+nav.unternav .luecke { flex: 1; }
+.naechster-schritt { border-left: 4px solid var(--akzent); }
+.naechster-schritt h3 { margin: 0.1rem 0 0.2rem; }
+ol.ablauf { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.6rem; }
+ol.ablauf li { background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.6rem 0.8rem; cursor: pointer; position: relative; }
+ol.ablauf li:hover { border-color: var(--akzent); }
+ol.ablauf li.faellig { border-color: #e2b23a; background: #fffbef; }
+ol.ablauf li .titel { font-weight: 600; margin-bottom: 0.2rem; padding-right: 2rem; }
+ol.ablauf li .anzahl { position: absolute; top: 0.5rem; right: 0.6rem; background: var(--akzent); color: #fff; border-radius: 999px; font-size: 0.78rem; padding: 0.05rem 0.5rem; }
+ol.schrittfolge { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+ol.schrittfolge li { border-top: 3px solid #e3e7ec; padding-top: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; color: var(--leise); }
+ol.schrittfolge li.aktiv { border-top-color: var(--akzent); color: var(--text); }
+ol.schrittfolge li.erledigt { border-top-color: #1d6b38; color: var(--text); }
+@media (max-width: 800px) { ol.schrittfolge { grid-template-columns: 1fr; } }
+table.liste td.r, table.liste th.r { text-align: right; }
+button.voll { display: block; width: 100%; text-align: left; margin-bottom: 0.35rem; }
+.rueckmeldeseite { min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 2rem 1rem; background: #f4f6f8; }
+.rueckmeldeseite .karte { max-width: 720px; width: 100%; padding: 1.5rem 2rem; }
+.rueckmeldeseite img.logo { max-width: 220px; height: auto; display: block; margin-bottom: 1rem; }
+.rueckmeldeseite .hinweis { margin: 1rem 0; }
+.rueckmeldeseite .efeld { margin: 0.6rem 0; }

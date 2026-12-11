@@ -14,6 +14,7 @@
   <properties>
     <openhtmltopdf.version>1.2.5</openhtmltopdf.version>
     <greenmail.version>2.1.17</greenmail.version>
+    <poi.version>5.4.1</poi.version>
   </properties>
 
   <dependencies>
@@ -68,6 +69,12 @@
       <version>${openhtmltopdf.version}</version>
     </dependency>
 
+    <!-- Excel lesen und schreiben (AKK-Liste, Importvorlage, Gesamtuebersicht der Erstinformation) -->
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>${poi.version}</version>
+    </dependency>
     <!-- Datenbanken: H2 fuer den lokalen Betrieb ohne Installation, PostgreSQL als Zielsystem -->
     <dependency>
       <groupId>com.h2database</groupId>

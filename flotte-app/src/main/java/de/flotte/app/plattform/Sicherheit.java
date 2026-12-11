@@ -2,9 +2,12 @@ package de.flotte.app.plattform;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -20,10 +23,28 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 @EnableMethodSecurity
 public class Sicherheit {
 
+    /**
+     * Technischer Zugang fuer Bot Sandra unter /api/bot/**: HTTP Basic, ohne Sitzung und ohne CSRF (kein Browser),
+     * nur Rolle BOT.
+     */
     @Bean
+    @Order(1)
+    SecurityFilterChain botKette(HttpSecurity http) throws Exception {
+        http.securityMatcher("/api/bot/**")
+                .authorizeHttpRequests(a -> a.anyRequest().hasAuthority(AppRolle.BOT.authority()))
+                .httpBasic(Customizer.withDefaults())
+                .csrf(c -> c.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     SecurityFilterChain sicherheitsKette(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/api/sitzung", "/api/anmeldung").permitAll()
+                        // Rueckmelde-Link fuer Vermittler (Zugang nur ueber den nicht erratbaren Schluessel)
+                        .requestMatchers("/api/oeffentlich/**").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .csrf(c -> c.spa())

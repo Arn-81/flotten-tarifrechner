@@ -74,6 +74,20 @@ flotte:
       - datei: Sepa-Lastschriftmandat.pdf
         zahlungsart: Lastschrift
 
+  # Modul Sanierung und Beitragsanpassung (docs/sanierung.md)
+  sanierung:
+    # Mailanlagen wie bisher MailAnhang/<Jahr>/<Aktionsordner>/ (nicht im Repository)
+    anlagen: ./daten/sanierung-anlagen
+    rueckmelde-adresse: flottensanierung@flotte.test
+    # Adresse, unter der Vermittler den Rückmelde-Link aus der Mail öffnen
+    oeffentliche-adresse: http://localhost:8080
+    bot:
+      export-ordner: ./daten/bot/export            # BotExport_<Bot>.json (bisher BOTSandra/Export)
+      rueckmeldung-ordner: ./daten/bot/rueckmeldung
+      historie-ordner: ./daten/bot/historie
+      importgrenze: 2024-12-31T00:00:00           # nur danach erledigte Maßnahmen gehen an den Bot
+      standard-bot: SANDRA
+
 ---
 spring:
   config:

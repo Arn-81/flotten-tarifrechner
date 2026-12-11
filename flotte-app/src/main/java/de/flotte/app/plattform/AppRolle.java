@@ -9,6 +9,8 @@ public enum AppRolle {
     LESEN("Lesend: Anfragen, Angebote und Stammdaten ansehen"),
     SACHBEARBEITUNG("Anfragen und Angebote bearbeiten, rechnen, Dokumente erzeugen und versenden"),
     STAMMDATEN("Vermittler, Rahmenverträge und Wertelisten pflegen"),
+    SANIERUNG("Sanierung und Beitragsanpassung: Aktionen importieren, Vermittler anschreiben, entscheiden, an den Host übergeben"),
+    BOT("Technischer Zugang für Bot Sandra (Vorgänge abholen, Rückmeldungen liefern)"),
     ADMIN("Benutzer und Rollen verwalten");
 
     private final String beschreibung;
