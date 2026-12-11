@@ -107,12 +107,20 @@ class GoldenMasterTest {
         // Dialogtexte (MsgBox) in Reihenfolge
         List<String> msgErw = new ArrayList<>();
         boolean gesamtOk = false;
+        boolean strukturGeprueft = false;
+        boolean strukturOk = false;
         for (JsonNode l : erwartet.path("log")) {
             if (l.asText().startsWith("MSG: ")) {
                 msgErw.add(norm(l.asText().substring(5)));
             }
             if (l.asText().equals("GESAMT_OK")) {
                 gesamtOk = true;
+            }
+            if (l.asText().startsWith("startTableau")) {
+                strukturGeprueft = true;
+            }
+            if (l.asText().equals("STRUKTUR_OK")) {
+                strukturOk = true;
             }
         }
         List<String> msgIst = e.meldungen().stream().map(m -> norm(m.text())).toList();
@@ -121,6 +129,9 @@ class GoldenMasterTest {
         }
         if (!gesamtOk) {
             assertEquals("GESAMTFLOTTE_UNVOLLSTAENDIG", e.status(), "Pruefung Gesamt-Flotte schlaegt im Original fehl");
+        }
+        if (strukturGeprueft && !strukturOk) {
+            assertEquals("BESTANDSSTRUKTUR_FEHLT", e.status(), "Pruefung Bestands-Struktur schlaegt im Original fehl");
         }
 
         // Fahrzeugzeilen A..V

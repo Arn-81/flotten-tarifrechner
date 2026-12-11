@@ -41,7 +41,7 @@ src,casef,outf=sys.argv[1:4]
 case=json.load(open(casef))
 doc=desktop.loadComponentFromURL(uno.systemPathToFileUrl(src),"_blank",0,(prop("Hidden",False),prop("MacroExecutionMode",4)))
 S=doc.Sheets
-for sh in ("Gesamt-Flotte","Flotte","Migration","Vermerk"): S.getByName(sh).unprotect("")
+for sh in ("Gesamt-Flotte","Flotte","Migration","Vermerk","Tableau","Tableaus"): S.getByName(sh).unprotect("")
 for _n in S.ElementNames: S.getByName(_n).IsVisible=True
 g=S.getByName("Gesamt-Flotte")
 for k,v in case["gesamt"].items(): setc(g,k,v)
@@ -150,7 +150,18 @@ def vermerk():
     return l
 run("Ping"); run("RunPruef")
 # Wie in der Oberflaeche: Flotten-Blatt erst nach erfolgreicher Pruefung der Gesamt-Flotte erreichbar
-if "GESAMT_OK" in vermerk():
+_weiter="GESAMT_OK" in vermerk()
+# Bestands-Struktur nicht konstant: wie in der Oberflaeche erst Tableau (Gesamtjahre) oder Tableaus (Einzeljahre) pruefen
+if _weiter and (case.get("tableaus") or case.get("tableau")):
+    for _n in S.ElementNames: S.getByName(_n).IsVisible=True
+    if case.get("tableaus"):
+        for k,v in case["tableaus"].items(): setc(S.getByName("Tableaus"),k,v)
+        run("RunTableaus")
+    else:
+        for k,v in case["tableau"].items(): setc(S.getByName("Tableau"),k,v)
+        run("RunTableau")
+    _weiter="STRUKTUR_OK" in vermerk()
+if _weiter:
     for _n in S.ElementNames: S.getByName(_n).IsVisible=True
     run("RunMain")
     for _n in S.ElementNames: S.getByName(_n).IsVisible=True

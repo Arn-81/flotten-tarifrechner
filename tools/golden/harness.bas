@@ -195,3 +195,25 @@ End Sub
 Function HarnessFlag(name As String) As Boolean
   HarnessFlag = InStr("," & ThisComponent.Sheets.getByName("Vermerk").getCellByPosition(24, 1).String & ",", "," & name & ",") > 0
 End Function
+Sub RunTableau()
+  On Error GoTo EH
+  HarnessLog "startTableau"
+  Sheets("Tableau").Visible = True
+  schv_Gesamtjahre_prüfen
+  If Not Sheets("Tableau").Visible Then HarnessLog "STRUKTUR_OK"
+  HarnessLog "endTableau"
+  Exit Sub
+EH:
+  HarnessLog "ERR Tableau " & Err.Number & " " & Err.Description & " line " & Erl
+End Sub
+Sub RunTableaus()
+  On Error GoTo EH
+  HarnessLog "startTableaus"
+  Sheets("Tableaus").Visible = True
+  schv_Einzeljahre_prüfen
+  If Not Sheets("Tableaus").Visible Then HarnessLog "STRUKTUR_OK"
+  HarnessLog "endTableaus"
+  Exit Sub
+EH:
+  HarnessLog "ERR Tableaus " & Err.Number & " " & Err.Description & " line " & Erl
+End Sub
