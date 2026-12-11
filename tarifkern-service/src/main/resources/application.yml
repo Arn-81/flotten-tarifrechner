@@ -1,0 +1,29 @@
+server:
+  port: 8080
+
+tarifrechner:
+  # Geladene Tarifversionen (Dateien tarifkern/src/main/resources/tarifdaten/<id>.json.gz); die erste ist Standard.
+  tarifversionen:
+    - FT2026-V01
+  # Rollen statt Benutzer-ID-Listen und Kennwort des Excel-Rechners (TAR-19).
+  # Die Zuordnung Benutzer -> Rolle kommt spaeter aus dem Identitaetsdienst (SSO).
+  rollen:
+    vertrieb:
+      bezeichnung: Vertrieb / Agentur (Normal-Fassung)
+    underwriter:
+      bezeichnung: Underwriter
+      underwriter: true
+    underwriter-eng:
+      bezeichnung: Underwriter (eng), mit Migrationsnachlass
+      underwriter: true
+      underwriter-eng: true
+    backoffice:
+      bezeichnung: KB-Backoffice (erweiterte Version)
+      underwriter: true
+      erweiterte-version: true
+    supervisor:
+      bezeichnung: Supervisor
+      underwriter: true
+      underwriter-eng: true
+      erweiterte-version: true
+      supervisor: true

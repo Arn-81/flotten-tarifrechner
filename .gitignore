@@ -9,3 +9,4 @@ dist/
 *.xlsm
 *.xlsx
 /tmp/
+webui/node_modules/

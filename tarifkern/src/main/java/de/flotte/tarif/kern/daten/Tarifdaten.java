@@ -3,8 +3,10 @@ package de.flotte.tarif.kern.daten;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
@@ -25,12 +27,26 @@ public final class Tarifdaten {
     private final String quelleSha256;
     private final TarifParameter parameter;
     private final Map<String, Blatt> blaetter;
+    private final Map<String, Map<String, List<String>>> auswahllisten;
 
-    private Tarifdaten(String id, String quelleSha256, TarifParameter parameter, Map<String, Blatt> blaetter) {
+    private Tarifdaten(String id, String quelleSha256, TarifParameter parameter, Map<String, Blatt> blaetter,
+                       Map<String, Map<String, List<String>>> auswahllisten) {
         this.id = id;
         this.quelleSha256 = quelleSha256;
         this.parameter = parameter;
         this.blaetter = blaetter;
+        this.auswahllisten = auswahllisten;
+    }
+
+    /** Dropdown-Listen der Eingabeblaetter (Blatt -> Zelle -> erlaubte Werte), wie im Excel hinterlegt. */
+    public Map<String, Map<String, List<String>>> auswahllisten() {
+        return auswahllisten;
+    }
+
+    /** Konstanter Zellinhalt einer Vorlage (Text oder Zahl), z. B. Beschriftungen; null bei Formel oder leer. */
+    public Object vorlagenwert(String blatt, int zeile, int spalte) {
+        Blatt b = blaetter.get(blatt);
+        return b == null ? null : b.vorlagenwert(zeile, spalte);
     }
 
     public String id() {
@@ -96,8 +112,18 @@ public final class Tarifdaten {
             }
             blaetter.put(e.getKey(), Blatt.vorlage(e.getKey(), zellen, maxZeile));
         });
+        Map<String, Map<String, List<String>>> listen = new LinkedHashMap<>();
+        root.path("auswahllisten").fields().forEachRemaining(b -> {
+            Map<String, List<String>> proZelle = new LinkedHashMap<>();
+            b.getValue().fields().forEachRemaining(z -> {
+                List<String> werte = new ArrayList<>();
+                z.getValue().forEach(w -> werte.add(w.asText()));
+                proZelle.put(z.getKey(), List.copyOf(werte));
+            });
+            listen.put(b.getKey(), Map.copyOf(proZelle));
+        });
         return new Tarifdaten(root.path("id").asText(), root.path("quelle").path("sha256").asText(),
-                TarifParameter.aus(root.path("parameter")), blaetter);
+                TarifParameter.aus(root.path("parameter")), blaetter, Map.copyOf(listen));
     }
 
     private static de.flotte.tarif.kern.formel.Knoten parse(String formel) {

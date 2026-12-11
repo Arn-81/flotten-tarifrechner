@@ -64,6 +64,12 @@ public final class Blatt {
     }
 
     /** Erzeugt eine Vorlage (nur fuer das Laden der Tarifdaten). */
+    /** Konstanter Vorlagenwert (Text oder Zahl) einer Zelle; null bei Formel oder leerer Zelle. */
+    public Object vorlagenwert(int zeile, int spalte) {
+        Inhalt i = vorlage.get(zellschluessel(zeile, spalte));
+        return i == null || i.istFormel() ? null : i.wert();
+    }
+
     public static Blatt vorlage(String name, Map<Long, Inhalt> zellen, int maxZeile) {
         return new Blatt(name, java.util.Collections.unmodifiableMap(zellen), maxZeile);
     }

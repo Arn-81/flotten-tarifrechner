@@ -23,7 +23,12 @@ import java.util.Map;
 public record Ergebnis(String status, String tarifdatenId, List<Befund> befunde, List<Meldung> meldungen,
                        List<Fahrzeugergebnis> fahrzeuge, Summen summen, double[] credibility, Double istNachlass,
                        List<List<Object>> angebote, Map<Integer, Object> spezifikationen, String stempel,
-                       Boolean rahmenpoliceKonform, Nettoisiert nettoisiert) {
+                       Boolean rahmenpoliceKonform, Nettoisiert nettoisiert, List<Object> angeboteKopf,
+                       List<VolumenZeile> volumenKontrolle) {
+
+    /** Zeile der Volumen-Kontrolle: durchschnittliche Anzahl Vertraege im Vergangenheitszeitraum je Segment. */
+    public record VolumenZeile(String segment, Double kh, Double kv, Double kt) {
+    }
 
     /** Summenzeilen der Kunden-Datei. */
     public record Summen(double kh, double kasko, double schutzbrief, double gesamt, double saison, double bruttoKh,

@@ -13,6 +13,8 @@ import de.flotte.tarif.kern.api.Bestaetigungen;
 import de.flotte.tarif.kern.api.Ergebnis;
 import de.flotte.tarif.kern.api.Fahrzeugergebnis;
 import de.flotte.tarif.kern.api.Farbe;
+import de.flotte.tarif.kern.api.FeldKatalog;
+import de.flotte.tarif.kern.api.Flottenanfrage;
 import de.flotte.tarif.kern.api.ZellEingabe;
 import de.flotte.tarif.kern.daten.Tarifdaten;
 import de.flotte.tarif.kern.mappe.Arbeitsmappe;
@@ -46,6 +48,12 @@ public final class Tarifkern {
         return tarifdaten;
     }
 
+    /** Berechnung aus der typisierten fachlichen Anfrage. */
+    public Ergebnis berechne(Flottenanfrage anfrage, Berechtigung berechtigung, Bestaetigungen bestaetigungen,
+                             LocalDate heute) {
+        return berechne(FeldKatalog.zellEingabe(anfrage), berechtigung, bestaetigungen, heute);
+    }
+
     public Ergebnis berechne(ZellEingabe eingabe, Berechtigung berechtigung, Bestaetigungen bestaetigungen) {
         return berechne(eingabe, berechtigung, bestaetigungen, LocalDate.now());
     }
@@ -60,7 +68,7 @@ public final class Tarifkern {
         RechenLauf lauf = new RechenLauf(m);
         lauf.ausfuehren(!eingabe.tableau().isEmpty(), !eingabe.tableaus().isEmpty(),
                 bestaetigungen.volumenKontrolleBestaetigt());
-        return ergebnis(lauf, mappe);
+        return ergebnis(lauf, mappe, eingabe.flotte().size());
     }
 
     static Antwortgeber antwortgeber(Bestaetigungen b) {
@@ -121,7 +129,7 @@ public final class Tarifkern {
         return b.toString() + zeile;
     }
 
-    private Ergebnis ergebnis(RechenLauf lauf, Arbeitsmappe mappe) {
+    private Ergebnis ergebnis(RechenLauf lauf, Arbeitsmappe mappe, int anzahlEingabezeilen) {
         Modul1 m = lauf.modul();
         List<Befund> befunde = new ArrayList<>();
         for (Map.Entry<String, Map<Long, Farbe>> b : m.farben().entrySet()) {
@@ -133,7 +141,15 @@ public final class Tarifkern {
         }
 
         List<Fahrzeugergebnis> fahrzeuge = new ArrayList<>();
-        int letzte = lauf.letzteFahrzeugzeile();
+        // Die Vorlage hat in jeder Fahrzeugzeile Vorgabewerte (A = 1, K = 0); ausgegeben werden die erfassten Zeilen
+        // (die Sortierung stellt Zeilen ohne Segment ans Ende) bzw. alle Zeilen mit Segment.
+        int letzte = 5 + anzahlEingabezeilen;
+        for (int z = letzte + 1; z <= lauf.letzteFahrzeugzeile(); z++) {
+            Object seg = mappe.wert("Flotte", z, 4);
+            if (seg != null && !seg.toString().isBlank()) {
+                letzte = z;
+            }
+        }
         for (int z = 6; z <= letzte; z++) {
             List<Object> eingabe = new ArrayList<>();
             for (int s = 1; s <= 17; s++) {
@@ -183,8 +199,22 @@ public final class Tarifkern {
                         java.util.Arrays.copyOfRange(e.nettoisiertSummeBrutto, 1, 6));
             }
         }
+        List<Object> kopf = null;
+        if (fertig) {
+            kopf = new ArrayList<>();
+            for (int s = 1; s <= 17; s++) {
+                kopf.add(mappe.wert("Angebote " + m.art(), 13, s));
+            }
+        }
+        List<Ergebnis.VolumenZeile> volumen = new ArrayList<>();
+        for (int z = 22; z <= 30; z++) {
+            volumen.add(new Ergebnis.VolumenZeile(String.valueOf(mappe.wert("VolumenKontrolle", z, 1)),
+                    d(mappe.wert("VolumenKontrolle", z, 2)), d(mappe.wert("VolumenKontrolle", z, 3)),
+                    d(mappe.wert("VolumenKontrolle", z, 4))));
+        }
         return new Ergebnis(lauf.status(), tarifdaten.id(), befunde, List.copyOf(m.meldungen()), fahrzeuge, summen,
-                cred, ist, angebote, spez, fertig ? e.stempel : null, fertig ? e.rahmenpoliceKonform : null, netto);
+                cred, ist, angebote, spez, fertig ? e.stempel : null, fertig ? e.rahmenpoliceKonform : null, netto,
+                kopf, volumen);
     }
 
     private static Double d(Object v) {

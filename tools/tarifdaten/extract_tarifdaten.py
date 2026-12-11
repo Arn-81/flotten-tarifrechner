@@ -85,6 +85,47 @@ def parameter_aus_vba(code):
     return erg
 
 
+def auswahllisten(pfad, blatt="Gesamt-Flotte"):
+    """Dropdown-Listen (Datenueberpruefung) eines Eingabeblatts: Zelle -> erlaubte Werte.
+    Beruecksichtigt einfache Listen ("a,b") und Excel-2010-Erweiterungen mit Bezug auf andere Blaetter
+    (z. B. Vermerk!$E$3:$E$98). Es werden nur die Listenwerte uebernommen, nicht das Bezugsblatt."""
+    wb = openpyxl.load_workbook(pfad, data_only=True)
+    with zipfile.ZipFile(pfad) as z:
+        wbx = z.read("xl/workbook.xml").decode("utf-8")
+        rels = z.read("xl/_rels/workbook.xml.rels").decode("utf-8")
+        rid = re.search(r'<sheet [^>]*name="%s"[^>]*r:id="(rId\d+)"' % re.escape(blatt), wbx).group(1)
+        ziel = re.search(r'<Relationship [^>]*Id="%s"[^>]*/>' % rid, rels).group(0)
+        ziel = re.search(r'Target="([^"]+)"', ziel).group(1).lstrip("/")
+        xml = z.read(ziel if ziel.startswith("xl/") else "xl/" + ziel).decode("utf-8")
+
+    def werte_aus(formel):
+        formel = formel.strip()
+        if formel.startswith('"'):
+            return formel.strip('"').split(",")
+        m = re.match(r"'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)", formel)
+        if not m:
+            return None
+        ws = wb[m.group(1)]
+        return [c.value for row in ws[f"{m.group(2)}{m.group(3)}:{m.group(4)}{m.group(5)}"] for c in row
+                if c.value is not None]
+
+    listen = {}
+    for m in re.finditer(r'<dataValidation [^>]*type="list"[^>]*sqref="([^"]+)"[^>]*>.*?<formula1>(.*?)</formula1>',
+                         xml, re.S):
+        w = werte_aus(m.group(2).replace("&quot;", '"').replace("&amp;", "&"))
+        for zelle in m.group(1).split():
+            if w:
+                listen[zelle] = w
+    for m in re.finditer(r"<x14:dataValidation .*?</x14:dataValidation>", xml, re.S):
+        f = re.search(r"<xm:f>(.*?)</xm:f>", m.group(0))
+        r = re.search(r"<xm:sqref>(.*?)</xm:sqref>", m.group(0))
+        w = werte_aus(f.group(1)) if f else None
+        if w and r:
+            for zelle in r.group(1).split():
+                listen[zelle] = w
+    return {blatt: dict(sorted(listen.items(), key=lambda kv: int(kv[0][1:])))}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("xlsm")
@@ -122,6 +163,7 @@ def main():
         "quelle": {"datei": a.xlsm.split("/")[-1], "sha256": sha,
                    "extrahiertAm": datetime.date.today().isoformat()},
         "parameter": parameter_aus_vba(vba_text(a.xlsm)),
+        "auswahllisten": auswahllisten(a.xlsm),
         "blaetter": blaetter,
     }
     with gzip.open(a.ausgabe, "wt", encoding="utf-8") as f:
