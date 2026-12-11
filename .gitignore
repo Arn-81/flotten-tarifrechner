@@ -1,0 +1,11 @@
+target/
+__pycache__/
+*.pyc
+.idea/
+*.iml
+.vscode/
+node_modules/
+dist/
+*.xlsm
+*.xlsx
+/tmp/
