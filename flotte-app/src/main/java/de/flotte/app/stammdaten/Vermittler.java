@@ -42,6 +42,9 @@ public class Vermittler {
     @Column(name = "gueltig_bis")
     private LocalDate gueltigBis;
     private boolean aktiv = true;
+    /** Vertriebsweg im Wortlaut der Vermittlerstammdaten (z. B. „Makler“, „WV Stamm-Orga“); geht so an Bot Sandra. */
+    @Column(name = "vertriebsweg_bestand")
+    private String vertriebswegBestand;
     @Version
     private long version;
     @Column(name = "angelegt_am")
@@ -89,5 +92,7 @@ public class Vermittler {
     public void setGueltigBis(LocalDate d) { this.gueltigBis = d; }
     public boolean isAktiv() { return aktiv; }
     public void setAktiv(boolean a) { this.aktiv = a; }
+    public String getVertriebswegBestand() { return vertriebswegBestand; }
+    public void setVertriebswegBestand(String v) { this.vertriebswegBestand = v; }
     public long getVersion() { return version; }
 }

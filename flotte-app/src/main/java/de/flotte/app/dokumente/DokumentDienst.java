@@ -122,7 +122,7 @@ public class DokumentDienst {
         return repo.findById(id).orElseThrow(() -> new Fehler.NichtGefunden("Dokument nicht vorhanden"));
     }
 
-    static byte[] pdf(String html) {
+    public static byte[] pdf(String html) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             PdfRendererBuilder b = new PdfRendererBuilder();
             b.useFastMode();

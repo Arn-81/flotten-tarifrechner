@@ -5,6 +5,7 @@ import Anfragen from "./Anfragen";
 import AngebotRechnen from "./AngebotRechnen";
 import BenutzerSeite from "./Benutzer";
 import Stammdaten from "./Stammdaten";
+import Sanierung from "./sanierung/Sanierung";
 import { abmelden } from "./schnittstelle";
 import type { Sitzung } from "./typen";
 
@@ -37,6 +38,7 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
       </a>
       <a className={bereich === "anfragen" ? "aktiv" : ""} href="#/anfragen">Anfragen</a>
       <a className={bereich === "rechner" ? "aktiv" : ""} href="#/rechner">Tarifrechner</a>
+      {darf("SANIERUNG") && <a className={bereich === "sanierung" ? "aktiv" : ""} href="#/sanierung">Sanierung</a>}
       <a className={bereich === "stammdaten" ? "aktiv" : ""} href="#/stammdaten">Stammdaten</a>
       {darf("ADMIN") && <a className={bereich === "benutzer" ? "aktiv" : ""} href="#/benutzer">Benutzer</a>}
       <span className="luecke" />
@@ -70,6 +72,7 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
         {bereich === "anfragen" && (!teile[1] || teile[1] === "neu") && <Anfragen key={teile[1] ?? "liste"} sitzung={sitzung} neu={teile[1] === "neu"} />}
         {bereich === "anfragen" && teile[1] && teile[1] !== "neu" && <AnfrageDetailSeite key={teile[1]} id={Number(teile[1])} sitzung={sitzung} />}
         {bereich === "stammdaten" && <Stammdaten sitzung={sitzung} />}
+        {bereich === "sanierung" && darf("SANIERUNG") && <Sanierung teile={teile.slice(1)} />}
         {bereich === "benutzer" && darf("ADMIN") && <BenutzerSeite />}
       </main>
     </div>

@@ -64,3 +64,10 @@ export async function abmelden(): Promise<void> {
 export function fehlerText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
+
+/** Datei hochladen (multipart) mit CSRF-Schutz. */
+export async function hochladen<T>(pfad: string, daten: FormData): Promise<T> {
+  return antwort<T>(
+    await fetch(pfad, { method: "POST", credentials: "same-origin", headers: xsrfKopf(), body: daten }),
+  );
+}

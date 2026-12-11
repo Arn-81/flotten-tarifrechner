@@ -1,20 +1,8 @@
 package de.flotte.app.kommunikation;
 
-import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Properties;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -32,8 +20,6 @@ import de.flotte.app.plattform.Fehler;
 import de.flotte.app.plattform.FlotteEigenschaften;
 import de.flotte.app.plattform.FlotteEigenschaften.Versandmodus;
 import de.flotte.tarif.kern.api.Flottenanfrage;
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
 
 /**
  * Versand des Angebots an Makler bzw. Agentur. Ablauf: pruefen (Pflichtfelder fuer „Angebot abgegeben“) →
@@ -46,8 +32,6 @@ import jakarta.mail.internet.MimeMessage;
  */
 @Service
 public class AngebotsVersand {
-
-    private static final DateTimeFormatter STEMPEL = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS");
 
     /** @param an abweichende Empfaenger (leer = Mailadresse des Vermittlers) */
     public record Auftrag(List<Long> angebote, String zusatztext, List<String> an) {
@@ -71,14 +55,14 @@ public class AngebotsVersand {
     private final AngebotsMail mail;
     private final NachrichtRepository nachrichten;
     private final FlotteEigenschaften eigenschaften;
-    private final ObjectProvider<JavaMailSender> smtp;
+    private final Postausgang postausgang;
     private final AktuellerBenutzer aktuell;
     private final Audit audit;
     private final TransactionTemplate tx;
 
     public AngebotsVersand(AnfrageDienst anfragen, AngebotDienst angebote, DokumentDienst dokumente, AngebotsMail mail,
                            NachrichtRepository nachrichten, FlotteEigenschaften eigenschaften,
-                           ObjectProvider<JavaMailSender> smtp, AktuellerBenutzer aktuell, Audit audit,
+                           Postausgang postausgang, AktuellerBenutzer aktuell, Audit audit,
                            TransactionTemplate tx) {
         this.anfragen = anfragen;
         this.angebote = angebote;
@@ -86,7 +70,7 @@ public class AngebotsVersand {
         this.mail = mail;
         this.nachrichten = nachrichten;
         this.eigenschaften = eigenschaften;
-        this.smtp = smtp;
+        this.postausgang = postausgang;
         this.aktuell = aktuell;
         this.audit = audit;
         this.tx = tx;
@@ -116,7 +100,7 @@ public class AngebotsVersand {
     public EntwurfSicht entwurf(Long anfrageId, Auftrag auftrag) {
         Vorbereitung v = vorbereiten(anfrageId, auftrag);
         AngebotsMail.Entwurf e = v.entwurf();
-        Versandmodus modus = eigenschaften.mail().modus();
+        Versandmodus modus = postausgang.modus();
         return new EntwurfSicht(e.vorlage(), modus.name(), e.absender(), e.an(), e.cc(), e.bcc(),
                 modus == Versandmodus.TEST ? List.of(eigenschaften.mail().testpostfach()) : e.an(), e.betreff(),
                 e.html(), e.anlagen().stream().map(x -> new AnlageInfo(x.dateiname(), x.herkunft(), x.vorhanden())).toList(),
@@ -132,35 +116,28 @@ public class AngebotsVersand {
         if (e.an().isEmpty()) {
             throw new Fehler.Unzulaessig("Kein Empfänger: Beim Vermittler ist keine Mailadresse hinterlegt.");
         }
-        Versandmodus modus = eigenschaften.mail().modus();
+        Versandmodus modus = postausgang.modus();
         // Im Echtbetrieb muessen alle festen Anlagen vorhanden sein; im Test werden fehlende nur gemeldet.
         if (modus == Versandmodus.ECHT && e.anlagen().stream().anyMatch(x -> !x.vorhanden())) {
             throw new Fehler.Unzulaessig("Nicht alle Anlagen sind vorhanden.", e.warnungen());
         }
-        boolean test = modus == Versandmodus.TEST;
-        List<String> an = test ? List.of(eigenschaften.mail().testpostfach()) : e.an();
-        List<String> cc = test ? List.of() : e.cc();
-        List<String> bcc = test ? List.of() : e.bcc();
-        String betreff = (modus == Versandmodus.ECHT ? "" : "[" + modus.name() + "] ") + e.betreff();
-        Nachricht n = new Nachricht(anfrageId, e.vorlage(), e.absender(), String.join("; ", an), String.join("; ", cc),
-                String.join("; ", bcc), String.join("; ", e.an()), betreff, e.html(),
+        Postausgang.Mail mailDaten = new Postausgang.Mail(e.absender(), e.an(), e.cc(), e.bcc(), e.betreff(), e.html(),
+                e.anlagen().stream().filter(AngebotsMail.Anlage::vorhanden)
+                        .map(x -> new Postausgang.Anlage(x.dateiname(), x.inhalt(), x.datei(),
+                                x.inhalt() != null ? "application/pdf" : null))
+                        .toList());
+        Postausgang.Zustellung z = postausgang.zustellung(mailDaten);
+        String betreff = z.betreff();
+        Nachricht n = new Nachricht(anfrageId, e.vorlage(), e.absender(), String.join("; ", z.an()),
+                String.join("; ", z.cc()), String.join("; ", z.bcc()), String.join("; ", e.an()), betreff, e.html(),
                 e.anlagen().stream().map(AngebotsMail.Anlage::dateiname).collect(Collectors.joining("|")), "",
                 modus.name(), aktuell.kennung());
-        String ablage = null;
+        String ablage;
         String messageId;
         try {
-            MimeMessage m = nachricht(e, an, cc, bcc, betreff);
-            if (modus == Versandmodus.DATEI) {
-                ablage = ablegen(m, anfrageId);
-                messageId = m.getMessageID();
-            } else {
-                JavaMailSender sender = smtp.getIfAvailable();
-                if (sender == null) {
-                    throw new IllegalStateException("Kein Mailserver konfiguriert (spring.mail.host).");
-                }
-                sender.send(m);
-                messageId = m.getMessageID();
-            }
+            Postausgang.Ergebnis r = postausgang.senden(mailDaten, z, "Anfrage" + anfrageId);
+            ablage = r.ablage();
+            messageId = r.messageId();
         } catch (Exception ex) {
             n.ergebnis("FEHLER", ex.getMessage() == null ? ex.toString() : ex.getMessage(), null, null);
             Nachricht gespeichert = tx.execute(s -> {
@@ -182,47 +159,5 @@ public class AngebotsVersand {
             return x;
         });
         return new Ergebnis(true, gespeichert.getId(), "VERSENDET", null, ablage);
-    }
-
-    private MimeMessage nachricht(AngebotsMail.Entwurf e, List<String> an, List<String> cc, List<String> bcc,
-                                  String betreff) throws Exception {
-        JavaMailSender sender = smtp.getIfAvailable();
-        MimeMessage m = sender != null ? sender.createMimeMessage() : new MimeMessage(Session.getInstance(new Properties()));
-        MimeMessageHelper h = new MimeMessageHelper(m, true, "UTF-8");
-        h.setFrom(e.absender());
-        h.setTo(an.toArray(String[]::new));
-        if (!cc.isEmpty()) {
-            h.setCc(cc.toArray(String[]::new));
-        }
-        if (!bcc.isEmpty()) {
-            h.setBcc(bcc.toArray(String[]::new));
-        }
-        h.setSubject(betreff);
-        h.setText(e.html(), true);
-        for (AngebotsMail.Anlage x : e.anlagen()) {
-            if (!x.vorhanden()) {
-                continue;
-            }
-            if (x.inhalt() != null) {
-                h.addAttachment(x.dateiname(), new ByteArrayResource(x.inhalt()), "application/pdf");
-            } else {
-                h.addAttachment(x.dateiname(), new FileSystemResource(x.datei()));
-            }
-        }
-        m.setHeader("X-Flotte-Empfaenger-fachlich", String.join(", ", e.an()));
-        m.saveChanges();
-        return m;
-    }
-
-    private String ablegen(MimeMessage m, Long anfrageId) throws Exception {
-        Path ordner = eigenschaften.mail().postausgang();
-        Files.createDirectories(ordner);
-        Path datei = ordner.resolve("Anfrage" + anfrageId + "_" + STEMPEL.format(LocalDateTime.now()) + ".eml");
-        try (OutputStream out = Files.newOutputStream(datei)) {
-            m.writeTo(out);
-        } catch (IOException ex) {
-            throw ex;
-        }
-        return datei.toAbsolutePath().toString();
     }
 }

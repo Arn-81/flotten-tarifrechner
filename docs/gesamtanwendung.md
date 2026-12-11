@@ -13,12 +13,14 @@ Excel-Ablage auf dem Laufwerk, den Outlook-Entwurf aus dem Core-Add-in und die I
 | `flotte-app` · `stammdaten` | Vermittler (mit Prüfziffer, Vertriebsweg, Mail-Overrides), Rahmenverträge, Wertelisten (aus der Tarifversion übernommen), Vermittler-Abgleich (Upsert) | TAR-18, IF-06, MAIL-05 |
 | `flotte-app` · `angebot` | Anfrage mit Statusmodell (Übergänge an Pflichtdaten gekoppelt, G-02), Pflichtfeldregeln, Dublettenregel, Angebote (Haupt + Alternativen) als Snapshot von Eingabe, Rückfrage-Antworten und Ergebnis | ANB-01 bis 12 |
 | `flotte-app` · `dokumente` | Angebots-PDF (Übersicht aller Angebote + Beiträge je Fahrzeug) und Beitragsblatt (Angebotstabelle), Thymeleaf + OpenHTMLtoPDF, Ablage in der Datenbank mit SHA-256 | ANG-02, ANG-04 |
-| `flotte-app` · `kommunikation` | Angebotsmail je Vertriebsweg, Anlagenregeln, Vorschau vor Versand, Versandnachweis | ANG-01 bis 06, MAIL-04, MAIL-07 |
+| `flotte-app` · `kommunikation` | Angebotsmail je Vertriebsweg, Anlagenregeln, Vorschau vor Versand, Versandnachweis, gemeinsamer `Postausgang` (DATEI/TEST/ECHT) | ANG-01 bis 06, MAIL-04, MAIL-07 |
+| `flotte-app` · `sanierung` | Sanierung und Beitragsanpassung: AKK-Import, Maßnahmen, Vermittlermails, Rückmeldungen (auch per Link), Fristen, Export für Bot Sandra/Host. Siehe [Sanierung](sanierung.md) | – |
 
 ## Rollen
 
 * **Anwendungsrollen** (`AppRolle`): `LESEN`, `SACHBEARBEITUNG` (Anfragen/Angebote bearbeiten, rechnen, versenden),
-  `STAMMDATEN`, `ADMIN` (Benutzer). Mehrere je Benutzer möglich.
+  `STAMMDATEN`, `ADMIN` (Benutzer), `SANIERUNG` (Modul Sanierung/BAP), `BOT` (nur Bot-Schnittstelle
+  `/api/bot/**`, HTTP Basic). Mehrere je Benutzer möglich.
 * **Tarifrolle**: genau eine je Benutzer (`vertrieb`, `underwriter`, `underwriter-eng`, `backoffice`, `supervisor`
   aus `tarifrechner.rollen`). Sie bestimmt die Rechte im Rechner (Nachlassgrenzen usw.). Die Oberfläche kann sie
   nicht mehr wählen; der Server nimmt sie aus der Anmeldung. Damit entfallen die fest codierten User-ID-Listen.
@@ -91,7 +93,8 @@ Vorlage steht zum Download bereit. Die Prüfungen in der Oberfläche sind nur F�
 * **Lokal, ohne Installation:** `java -jar flotte-app/target/flotte-app-0.1.0-SNAPSHOT.jar` → http://localhost:8080.
   Datenbank als H2-Datei unter `./daten`. Beim ersten Start werden der Benutzer `admin` (Passwort aus
   `FLOTTE_ADMIN_PASSWORT` oder zufällig, steht dann im Log) und Demo-Daten angelegt: Benutzer `uw1`, `uw2`, `sv1`,
-  `ao1`, `lese1` mit Passwort `flotte123`, zwei erfundene Vermittler und Rahmenverträge.
+  `ao1`, `lese1` mit Passwort `flotte123` (`uw1` und `sv1` zusätzlich mit `SANIERUNG`), Bot-Benutzer `sandra`,
+  zwei erfundene Vermittler und Rahmenverträge sowie fünf erfundene Demo-Maßnahmen für die Sanierung.
 * **Zielumgebung:** `docker compose up -d` (PostgreSQL + Mailpit), dann mit `--spring.profiles.active=postgres`
   starten. Zugangsdaten über `FLOTTE_DB_*`, SMTP über `FLOTTE_SMTP_*`. Mailpit zeigt die Testmails unter
   http://localhost:8025.
