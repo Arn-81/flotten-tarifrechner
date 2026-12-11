@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<head>
+<meta charset="UTF-8"/>
+<title>Beitragsblatt</title>
+<style>
+  @page { size: A4 landscape; margin: 14mm 12mm;
+          @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-family: Helvetica, Arial, sans-serif; font-size: 8pt; color: #666; }
+          @bottom-left { content: "Beitragsblatt – nicht zur Weitergabe an den Kunden"; font-family: Helvetica, Arial, sans-serif; font-size: 8pt; color: #a33; } }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; color: #1d2733; }
+  h1 { font-size: 14pt; margin: 0 0 1mm 0; color: #0b3d63; }
+  h2 { font-size: 11pt; margin: 5mm 0 2mm 0; color: #0b3d63; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 0.9mm 1.2mm; border: 0.3pt solid #c9d3de; vertical-align: top; }
+  .sbkopf td { background: #e8eef4; font-weight: bold; text-align: center; }
+  .r { text-align: right; white-space: nowrap; }
+  .klein { font-size: 7.5pt; color: #555; }
+  .seitenumbruch { page-break-before: always; }
+</style>
+</head>
+<body>
+  <div th:each="t, s : ${teile}" th:class="${s.first} ? '' : 'seitenumbruch'">
+    <h1 th:text="'Beitragsblatt ' + ${anfrage.flottenname}">Beitragsblatt</h1>
+    <div class="klein" th:text="${t.angebot().bezeichnung} + ' · Rahmenvertrag ' + ${anfrage.rahmenpolice} + ' · ' + ${fmt.datum(datum)}">Kopf</div>
+    <h2>Angebote für weitere Fahrzeuge (Jahresbeiträge je Fahrzeug, ohne Versicherungsteuer)</h2>
+    <table>
+      <tr th:each="z, zs : ${t.angeboteZeilen()}" th:class="${zs.first} ? 'sbkopf' : ''">
+        <td th:each="v : ${z}" th:class="${fmt.istZahl(v)} ? 'r' : ''"
+            th:text="${fmt.istZahl(v)} ? ${fmt.ganz(v)} : ${fmt.text(v)}"></td>
+      </tr>
+    </table>
+    <p class="klein">Die Beiträge gelten je Fahrzeug für die angegebene Selbstbehalt-Kombination (KH-SB bzw. VK-SB / TK-SB).</p>
+  </div>
+</body>
+</html>

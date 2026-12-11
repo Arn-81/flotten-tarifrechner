@@ -10,3 +10,5 @@ dist/
 *.xlsx
 /tmp/
 webui/node_modules/
+daten/
+flotte-app/daten/

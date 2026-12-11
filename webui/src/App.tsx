@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { berechne, ladeKatalog, ladeRollen, ladeTarifversionen } from "./api";
 import { beispiel } from "./beispiel";
 import { euro, isoDatum, prozentZeigen, zahlLesen, zahlZeigen } from "./format";
@@ -78,7 +78,20 @@ function leereStruktur(): Bestandsstruktur {
   return { segmente: Array.from({ length: 9 }, () => ({ kh: null, kv: null, kt: null })) };
 }
 
-export default function App() {
+/**
+ * Einbettung des Rechners in die Gesamtanwendung: Startwerte kommen aus der Anfrage, gerechnet (und gespeichert)
+ * wird über die Angebots-Schnittstelle, Rolle und Benutzer kommen aus der Anmeldung.
+ */
+export interface Einbettung {
+  titel: string;
+  anfrage: Flottenanfrage;
+  rechne: (version: string, anfrage: Flottenanfrage, bestaetigungen: Bestaetigungen, stichtag: string | null) => Promise<Ergebnis>;
+  zurueck: () => void;
+  kopf?: ReactNode;
+  statuszeile?: ReactNode;
+}
+
+export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kopf?: ReactNode } = {}) {
   const [versionen, setVersionen] = useState<{ id: string }[]>([]);
   const [version, setVersion] = useState<string>("");
   const [katalog, setKatalog] = useState<Katalog | null>(null);
@@ -86,7 +99,7 @@ export default function App() {
   const [rolle, setRolle] = useState<string>("vertrieb");
   const [benutzerId, setBenutzerId] = useState<string>("TEST01");
   const [stichtag, setStichtag] = useState<string>("");
-  const [anfrage, setAnfrage] = useState<Flottenanfrage>(beispiel);
+  const [anfrage, setAnfrage] = useState<Flottenanfrage>(einbettung?.anfrage ?? beispiel);
   const [strukturArt, setStrukturArt] = useState<"durchschnitt" | "jahre">("durchschnitt");
   const [bestaetigungen, setBestaetigungen] = useState<Bestaetigungen>(KEINE_BESTAETIGUNG);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
@@ -102,7 +115,13 @@ export default function App() {
         if (v.length) setVersion(v[0].id);
       })
       .catch((e) => setFehler(String(e.message ?? e)));
-    ladeRollen().then(setRollen).catch((e) => setFehler(String(e.message ?? e)));
+    ladeRollen()
+      .then((r) => {
+        setRollen(r);
+        // In der Gesamtanwendung liefert der Server nur die eigene Rolle
+        if (r.length && !r.some((x) => x.name === rolle)) setRolle(r[0].name);
+      })
+      .catch((e) => setFehler(String(e.message ?? e)));
   }, []);
 
   useEffect(() => {
@@ -133,7 +152,9 @@ export default function App() {
         bestandsstrukturJeJahr: strukturNoetig && strukturArt === "jahre" ? anfrage.bestandsstrukturJeJahr : [],
         migrationsnachlaesse: aktiveRolle?.underwriterEng ? anfrage.migrationsnachlaesse : [],
       };
-      const e = await berechne(version, a, rolle, benutzerId, best, stichtag || null);
+      const e = einbettung
+        ? await einbettung.rechne(version, a, best, stichtag || null)
+        : await berechne(version, a, rolle, benutzerId, best, stichtag || null);
       setErgebnis(e);
       setBestaetigungen(best);
       if (e.fahrzeuge.length) {
@@ -178,9 +199,11 @@ export default function App() {
 
   return (
     <div className="app">
+      {kopf}
       <header>
         <div className="titel">
-          <h1>Flotten-Tarifrechner</h1>
+          {einbettung && <button onClick={einbettung.zurueck}>← Zurück zur Anfrage</button>}
+          <h1>{einbettung ? einbettung.titel : "Flotten-Tarifrechner"}</h1>
           <span className="version">Tarifversion</span>
           <select value={version} onChange={(e) => setVersion(e.target.value)}>
             {versionen.map((v) => (
@@ -189,20 +212,29 @@ export default function App() {
           </select>
         </div>
         <div className="kopf-felder">
-          <label>
-            Rolle
-            <select value={rolle} onChange={(e) => setRolle(e.target.value)}>
-              {rollen.map((r) => (
-                <option key={r.name} value={r.name}>
-                  {r.rolle.bezeichnung}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Benutzer-ID
-            <input value={benutzerId} onChange={(e) => setBenutzerId(e.target.value)} size={8} />
-          </label>
+          {rollen.length > 1 ? (
+            <>
+              <label>
+                Rolle
+                <select value={rolle} onChange={(e) => setRolle(e.target.value)}>
+                  {rollen.map((r) => (
+                    <option key={r.name} value={r.name}>
+                      {r.rolle.bezeichnung}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Benutzer-ID
+                <input value={benutzerId} onChange={(e) => setBenutzerId(e.target.value)} size={8} />
+              </label>
+            </>
+          ) : (
+            <label>
+              Rolle
+              <span className="fest">{aktiveRolle?.bezeichnung ?? rolle}</span>
+            </label>
+          )}
           <label>
             Rechendatum
             <input type="date" value={stichtag} onChange={(e) => setStichtag(e.target.value)} />
@@ -212,7 +244,7 @@ export default function App() {
             Öffnen
             <input type="file" accept="application/json" onChange={(e) => e.target.files?.[0] && laden(e.target.files[0])} />
           </label>
-          <button className="neben" onClick={() => { geaendert(beispiel); setErgebnis(null); }}>Beispiel</button>
+          {!einbettung && <button className="neben" onClick={() => { geaendert(beispiel); setErgebnis(null); }}>Beispiel</button>}
         </div>
       </header>
 
@@ -230,6 +262,7 @@ export default function App() {
       </nav>
 
       {fehler && <div className="hinweis fehler">{fehler}</div>}
+      {einbettung?.statuszeile}
       {ergebnis && (
         <div className={`hinweis ${ergebnis.status === "FERTIG" ? "ok" : "warn"}`}>
           <strong>{STATUS_TEXT[ergebnis.status] ?? ergebnis.status}</strong>

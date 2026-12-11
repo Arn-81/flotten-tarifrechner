@@ -1,0 +1,72 @@
+/* Gesamtanwendung: Rahmen, Listen, Karten, Formulare */
+.app-kopf { display: flex; align-items: center; gap: 0.2rem; padding: 0.45rem 1.5rem; background: #1f2933; color: #e5e9ef; flex-wrap: wrap; }
+.app-kopf .marke { font-weight: 700; letter-spacing: 0.04em; margin-right: 1rem; color: #fff; }
+.app-kopf a { color: #c9d1db; text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 6px; }
+.app-kopf a.aktiv, .app-kopf a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.app-kopf .luecke { flex: 1; }
+.app-kopf .wer { font-size: 0.85rem; margin: 0 0.6rem; color: #c9d1db; }
+.app-kopf .modus { font-size: 0.78rem; background: #f6d77a; color: #3d2f00; padding: 0.15rem 0.5rem; border-radius: 10px; }
+.app-kopf button { padding: 0.25rem 0.6rem; }
+main.seite { max-width: 1400px; }
+.seitenkopf { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.8rem; flex-wrap: wrap; }
+.seitenkopf h2 { margin: 0; font-size: 1.2rem; }
+.seitenkopf .luecke { flex: 1; }
+.leise { color: var(--leise); font-weight: normal; }
+.klein { font-size: 0.82rem; }
+.gruen { color: #1d6b38; }
+.rot { color: #9b1c1c; }
+.karte { background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.8rem 1rem; margin-bottom: 1rem; }
+.karte h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.karte-kopf { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.spalten { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 1rem; }
+.spalten > .karte { margin-bottom: 1rem; }
+@media (max-width: 1000px) { .spalten { grid-template-columns: 1fr; } }
+.eraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem 1rem; }
+.efeld { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; color: var(--leise); }
+.efeld.breit { grid-column: span 2; }
+.efeld.voll { grid-column: 1 / -1; }
+.efeld input, .efeld select, .efeld textarea { font-size: 14px; color: var(--text); width: 100%; }
+.efeld input[readonly], .efeld textarea[readonly], .efeld select:disabled { background: #f7f8fa; border-color: #e3e7ec; color: var(--text); }
+.efeld input[type="checkbox"] { width: auto; align-self: flex-start; margin-top: 0.4rem; }
+.efeld textarea { font: inherit; min-height: 3.2rem; padding: 0.3rem 0.4rem; border: 1px solid var(--rand); border-radius: 4px; }
+.pflicht { color: var(--akzent); }
+.haken { display: block; color: var(--text); font-size: 0.9rem; margin: 0.2rem 0; }
+table.liste { width: 100%; }
+table.liste td, table.liste th { border: none; border-bottom: 1px solid #edf0f3; padding: 0.4rem 0.5rem; }
+table.liste th.r { text-align: right; }
+table.liste tr.klickbar { cursor: pointer; }
+table.liste tr.klickbar:hover td { background: #f7f9fb; }
+table.liste tr.verworfen td { color: #a0a8b3; text-decoration: line-through; }
+table.liste td.leer { color: var(--leise); text-align: center; padding: 1.5rem; }
+td.aktionen { white-space: nowrap; text-align: right; }
+td.aktionen button { margin-left: 0.3rem; padding: 0.2rem 0.5rem; font-size: 0.85rem; }
+.status { display: inline-block; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: 10px; background: #eef0f3; white-space: nowrap; }
+.status.s1, .status.s8 { background: #e3edf9; color: #1c4f8a; }
+.status.s2 { background: #fff4d6; color: #7a5600; }
+.status.s3 { background: #ece3f9; color: #55318a; }
+.status.s5 { background: #e3f4e8; color: #1d6b38; }
+.status.s4, .status.s6 { background: #f3e5e5; color: #8a2a2a; }
+.status.s7 { background: #eef0f3; color: #4b5563; }
+.marke-klein { font-size: 0.72rem; background: var(--akzent-hell); color: var(--akzent); padding: 0.05rem 0.45rem; border-radius: 8px; margin-left: 0.3rem; }
+.statusknoepfe { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.5rem 0 0.8rem; }
+.statusknoepfe button { text-align: left; }
+.karte.schmal input { width: 100%; }
+ol.historie { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--rand); }
+ol.historie li { padding: 0.2rem 0 0.5rem 0.7rem; }
+ul.dokumente { margin: 0; padding-left: 1.1rem; }
+ul.dokumente li { margin: 0.3rem 0; }
+.knoepfe.links { justify-content: flex-start; align-items: center; }
+.hinweis ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+.hinweis.angebotszeile { background: #fff; border: 1px solid var(--rand); }
+.dialog.breit { max-width: 900px; width: 92vw; max-height: 92vh; overflow: auto; }
+.mailvorschau { border: 1px solid var(--rand); border-radius: 6px; padding: 0.4rem 1rem; margin-top: 0.8rem; max-height: 40vh; overflow: auto; background: #fcfcfd; }
+table.kopfdaten { margin: 0.6rem 0; width: 100%; }
+table.kopfdaten th { width: 7rem; background: none; border: none; vertical-align: top; }
+table.kopfdaten td { border: none; }
+.reiter { display: flex; gap: 0.2rem; }
+.reiter button.aktiv { background: var(--akzent-hell); color: var(--akzent); border-color: var(--akzent-hell); font-weight: 600; }
+.anmeldung { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.anmeldung form { background: #fff; border: 1px solid var(--rand); border-radius: 10px; padding: 2rem; width: 340px; display: flex; flex-direction: column; gap: 0.8rem; }
+.anmeldung label { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; color: var(--leise); }
+.anmeldung .hinweis { margin: 0; }
+span.fest { color: var(--text); font-size: 14px; padding: 0.35rem 0; }

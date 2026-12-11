@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<head><meta charset="UTF-8"/><title>Flottenangebot Kraftfahrt</title></head>
+<body style="font-family: Arial, sans-serif; font-size: 10pt; color: #1d2733;">
+<p><b>Flottenangebot Kraftfahrt</b></p>
+<p th:text="${anrede}">Sehr geehrte Damen und Herren,</p>
+<p>besten Dank für die Anfrage.</p>
+<p>Beigefügt finden Sie unser Stückprämienangebot zur Gesamtflotte <b th:text="${anfrage.flottenname}">Flotte</b>
+   (Rahmenvertrag <span th:text="${anfrage.rahmenpolice}">40-</span>) auf Basis der uns vorliegenden Unterlagen/Angaben
+   mit den nachfolgenden Eckdaten:</p>
+<ul>
+  <li><b>Vertragsgrundlagen/Gewinnbeteiligung</b> – VVG, WV-AKB, Flottenrahmenvertrag gem. Anlage mit Gewinnvereinbarung (optional)</li>
+  <li><b>Beginn</b> – <span th:text="${fmt.datum(beginn)}">01.01.</span>.
+      Neuzulassungen im laufenden Versicherungsjahr können bereits ab Angebotsannahme eingedeckt werden.</li>
+  <li><b>Jahreszahlung wird vorausgesetzt</b> – bei unterjähriger Zahlweise wird ein Ratenzahlungszuschlag berechnet.</li>
+  <li><b>Bindefrist</b> – Wir halten uns an das Angebot bis zum <span th:text="${fmt.datum(bindefrist)}">TT.MM.JJJJ</span> gebunden.
+      Es gilt eine Preisgarantie innerhalb der Bindefrist für den angefragten Versicherungsbeginn.</li>
+  <li><b>Positive Bonität wird vorausgesetzt</b> – Liegen zum Zeitpunkt der Indeckungnahme zum VN oder den Mit-VN negative
+      Bonitätsmerkmale vor, ist unser Angebot gegenstandslos.</li>
+  <li><b>Eine Selbstbeteiligungsvariante (SB-Variante) je Wagnis</b> (z. B. Pkw, Lfw., Anhänger) – Bestanden bislang je Wagnis
+      in der Voll- inkl. Teilkasko und in der Teilkasko mehrere SB-Varianten, dann muss sich der Kunde für eine entscheiden.</li>
+  <li><b>Beitragsanpassung</b> – Bitte beachten Sie die vertraglich vereinbarte Beitragsanpassung gem. Rahmenvertrag.</li>
+  <li>Zusätzlich erhalten Sie das Beitragsblatt, welches jedoch <b>nicht an den Kunden ausgehändigt</b> werden darf.</li>
+  <li th:if="${angebote.size() > 1}" th:text="'Das Angebot enthält ein Hauptangebot und ' + ${angebote.size() - 1} + ' Alternative' + (${angebote.size() > 2} ? 'n' : '') + '.'"></li>
+  <li th:if="${zusatztext != null}"><b>Sonstiges</b> – <span th:text="${zusatztext}"></span></li>
+</ul>
+<p><b>Bei Zustandekommen des Vertrages</b> lassen Sie uns bitte folgende Informationen zukommen:</p>
+<ul>
+  <li>Gewünschte Zahlweise</li>
+  <li>Bei Lastschrift bitte die IBAN des Kunden angeben</li>
+  <li>Wann soll der Beginn des Rahmenvertrages sein?</li>
+  <li>Gab es in letzter Zeit Neuzulassungen, welche vor dem eigentlichen Beginn liegen?</li>
+  <li>Soll der Rahmenvertrag an Sie oder direkt an den Kunden geschickt werden?</li>
+  <li>Sollen die Dokumente an Sie oder direkt an den Kunden geschickt werden?</li>
+</ul>
+<p>Gerne stehen wir Ihnen für Rückfragen zur Verfügung.</p>
+<p>Mit freundlichen Grüßen<br/>
+   <span th:text="${absender.name}">Name</span><br/>
+   <span th:if="${absender.telefon != null}" th:text="'Telefon ' + ${absender.telefon}"></span><span th:if="${absender.telefon != null}"><br/></span>
+   <span th:if="${absender.email != null}" th:text="${absender.email}"></span></p>
+</body>
+</html>

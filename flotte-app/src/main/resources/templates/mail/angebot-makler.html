@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<head><meta charset="UTF-8"/><title>Flottenangebot Kraftfahrt</title></head>
+<body style="font-family: Arial, sans-serif; font-size: 10pt; color: #1d2733;">
+<p><b>Flottenangebot Kraftfahrt</b></p>
+<p th:text="${anrede}">Sehr geehrter Vertriebspartner,</p>
+<p>besten Dank für Ihre Anfrage.</p>
+<p>Beigefügt finden Sie unser Stückprämienangebot zur Gesamtflotte <b th:text="${anfrage.flottenname}">Flotte</b>
+   (Rahmenvertrag <span th:text="${anfrage.rahmenpolice}">40-</span>) auf Basis der uns vorliegenden Unterlagen/Angaben
+   mit den nachfolgenden Eckdaten:</p>
+<ul>
+  <li><b>Vertragsgrundlagen</b> – VVG, WV-AKB, Flottenrahmenvertrag gem. Anlage mit Gewinnvereinbarung (optional)</li>
+  <li><b>Beginn / Ablauf</b> – <span th:text="${fmt.datum(beginn)}">01.01.</span> – <span th:text="${fmt.datum(ablauf)}">01.01.</span>.
+      Neuzulassungen im laufenden Versicherungsjahr können bereits ab Angebotsannahme eingedeckt werden.</li>
+  <li><b>Abrechnung / Zahlweise</b> – Einzelpolicen mit p.r.t-Abrechnung. Die Erhebung des Beitrags erfolgt im
+      <span th:text="${inkasso != null ? inkasso : 'Direktinkasso / Vermittlerinkasso'}">Inkasso</span>. Zahlweise jährlich.
+      Unterjährige Zahlweise ohne Ratenzahlungszuschlag möglich.</li>
+  <li><b>Vermittlernummer</b> – <span th:text="${vermittler != null ? vermittler.vermittlerNr : ''}">xxxx-yyyy-z</span></li>
+  <li><b>Bindefrist</b> – Wir halten uns an das Angebot bis zum <span th:text="${fmt.datum(bindefrist)}">TT.MM.JJJJ</span> gebunden.
+      Es gilt eine Preisgarantie innerhalb der Bindefrist für den angefragten Versicherungsbeginn.</li>
+  <li><b>Positive Bonität wird vorausgesetzt</b> – Liegen zum Zeitpunkt der Indeckungnahme zum VN oder den Mit-VN negative
+      Bonitätsmerkmale vor, ist unser Angebot gegenstandslos.</li>
+  <li><b>Prämien und Deckung</b> – siehe Anlagen
+      <span th:if="${angebote.size() > 1}" th:text="'(Hauptangebot und ' + ${angebote.size() - 1} + ' Alternative' + (${angebote.size() > 2} ? 'n' : '') + ')'"></span></li>
+  <li th:if="${zusatztext != null}"><b>Sonstiges</b> – <span th:text="${zusatztext}"></span></li>
+</ul>
+<p>Gerne stehen wir Ihnen für Rückfragen zur Verfügung.</p>
+<p>Mit freundlichen Grüßen<br/>
+   <span th:text="${absender.name}">Name</span><br/>
+   <span th:if="${absender.telefon != null}" th:text="'Telefon ' + ${absender.telefon}"></span><span th:if="${absender.telefon != null}"><br/></span>
+   <span th:if="${absender.email != null}" th:text="${absender.email}"></span></p>
+</body>
+</html>

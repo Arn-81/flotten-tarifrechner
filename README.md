@@ -1,4 +1,4 @@
-# Flotten-Tarifrechner
+# Flotten-Tarifrechner und Gesamtanwendung „Flotte“
 
 1:1-Nachbau des Excel-Rechners „Rechner Flottentarif 2026 V01“ als eigenständiger, wiederverwendbarer Rechenkern
 mit REST-Service und Web-Oberfläche. Grundlage ist die Reengineering-Analyse (Kap. 6.1, TAR-01 bis TAR-19;
@@ -9,8 +9,10 @@ Tech-Stack Kap. 11).
 | Modul | Inhalt |
 |---|---|
 | `tarifkern` | Reine Java-Bibliothek (ohne UI, ohne Spring): Formel-Engine für die Excel-Formeln, wörtlicher Port des VBA-Moduls `Modul1`, Tarifdaten als versionierte Daten, fachliche API (`Tarifkern`, `Flottenanfrage`, `Ergebnis`, `FeldKatalog`) |
-| `tarifkern-service` | Spring Boot 4 REST-Service, konfigurierbare Rollen, liefert die Oberfläche aus |
-| `webui` | React/TypeScript-Oberfläche (Vite), wird beim Maven-Build mitgebaut |
+| `tarifkern-web` | REST-Schnittstelle des Rechenkerns als Bibliothek (genutzt vom Service und von der Gesamtanwendung) |
+| `tarifkern-service` | Eigenständiger Rechner: Spring Boot 4 REST-Service, konfigurierbare Rollen, liefert die Oberfläche aus |
+| `flotte-app` | **Gesamtanwendung „Flotte“**: Datenbank, Anmeldung, Rollen, Stammdaten, Anfragen und Angebote mit Alternativen, Angebots-PDF, Mailversand. Siehe [Gesamtanwendung](docs/gesamtanwendung.md) |
+| `webui` | React/TypeScript-Oberfläche (Vite) für beide: eigenständiger Rechner oder Gesamtanwendung, je nach Server |
 | `tools/tarifdaten` | Extraktion der Tarifdaten aus dem Excel (`extract_tarifdaten.py`) |
 | `tools/golden` | Golden-Master-Harness: lässt die Original-Makros in LibreOffice laufen und schreibt Referenzergebnisse |
 
@@ -26,6 +28,14 @@ mvn package                       # baut Kern, Oberfläche und Service, führt a
 java -jar tarifkern-service/target/tarifkern-service-0.1.0-SNAPSHOT.jar
 # Oberfläche: http://localhost:8080
 ```
+
+Gesamtanwendung lokal (H2-Datei unter `./daten`, Mails als `.eml`, Demo-Benutzer `uw1` / `flotte123`):
+
+```bash
+java -jar flotte-app/target/flotte-app-0.1.0-SNAPSHOT.jar
+```
+
+Mit PostgreSQL und Test-Postfach: `docker compose up -d`, dann zusätzlich `--spring.profiles.active=postgres`.
 
 Nur den Kern bauen und testen: `mvn -pl tarifkern test`.
 Oberfläche im Entwicklungsmodus: `cd webui && npm install && npm run dev` (leitet `/api` an Port 8080 weiter).
@@ -65,5 +75,7 @@ Identitätsdienst wählt die Oberfläche die Rolle selbst; das ist nur für Test
   Prüffarben jeder Zelle, Meldungstexte und Status. Toleranz 0,5 Cent bzw. 1e-9 bei Faktoren.
 * `FlottenanfrageTest`: typisierte API und Feldkatalog.
 * `TarifControllerTest`: REST-Service Ende-zu-Ende.
+* `AngebotsstreckeTest`: Gesamtanwendung Ende-zu-Ende: Anmeldung, Rollen, Anfrage mit Regeln, Haupt- und
+  Alternativangebot über den Kern, PDFs, Mail an ein Test-Postfach (GreenMail), Status, Sperren, Audit.
 
 Testfälle enthalten keine Personendaten.

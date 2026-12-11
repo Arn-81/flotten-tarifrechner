@@ -1,9 +1,10 @@
-package de.flotte.tarif.service;
+package de.flotte.tarif.web;
 
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,17 +22,27 @@ import de.flotte.tarif.kern.api.Ergebnis;
 import de.flotte.tarif.kern.api.FeldKatalog;
 import de.flotte.tarif.kern.api.Flottenanfrage;
 
-/** REST-Schnittstelle des Tarifkerns. Enthaelt keine Rechenlogik. */
+/**
+ * REST-Schnittstelle des Tarifkerns. Enthaelt keine Rechenlogik.
+ *
+ * <p>Wird vom eigenstaendigen Tarifkern-Service und von der Gesamtanwendung (Modul {@code flotte-app})
+ * gleichermassen verwendet. Woher die {@link Berechtigung} einer Berechnung kommt, entscheidet eine
+ * {@link BerechtigungsQuelle}: im eigenstaendigen Service die Rolle aus der Anfrage, in der Gesamtanwendung der
+ * angemeldete Benutzer.
+ */
 @RestController
 @RequestMapping("/api")
 public class TarifController {
 
     private final TarifkernRegister register;
     private final TarifrechnerEigenschaften eigenschaften;
+    private final BerechtigungsQuelle berechtigungen;
 
-    public TarifController(TarifkernRegister register, TarifrechnerEigenschaften eigenschaften) {
+    public TarifController(TarifkernRegister register, TarifrechnerEigenschaften eigenschaften,
+                           ObjectProvider<BerechtigungsQuelle> berechtigungen) {
         this.register = register;
         this.eigenschaften = eigenschaften;
+        this.berechtigungen = berechtigungen.getIfAvailable(() -> new KonfigurierteRollen(eigenschaften));
     }
 
     public record Tarifversion(String id, String quelleSha256) {
@@ -73,7 +84,9 @@ public class TarifController {
 
     @GetMapping("/rollen")
     public List<RolleInfo> rollen() {
-        return eigenschaften.rollen().entrySet().stream().map(e -> new RolleInfo(e.getKey(), e.getValue())).toList();
+        return eigenschaften.rollen().entrySet().stream()
+                .filter(e -> berechtigungen.rolleSichtbar(e.getKey()))
+                .map(e -> new RolleInfo(e.getKey(), e.getValue())).toList();
     }
 
     @PostMapping("/tarifversionen/{id}/berechnungen")
@@ -82,12 +95,12 @@ public class TarifController {
         if (auftrag.anfrage() == null) {
             throw new UngueltigeAnfrage("Anfrage fehlt");
         }
-        TarifrechnerEigenschaften.Rolle r = eigenschaften.rollen().get(auftrag.rolle());
-        if (r == null) {
-            throw new UngueltigeAnfrage("Unbekannte Rolle: " + auftrag.rolle());
+        Berechtigung b;
+        try {
+            b = berechtigungen.berechtigung(auftrag.rolle(), auftrag.benutzerId());
+        } catch (IllegalArgumentException e) {
+            throw new UngueltigeAnfrage(e.getMessage());
         }
-        Berechtigung b = new Berechtigung(auftrag.benutzerId(), r.underwriter(), r.underwriterEng(),
-                r.erweiterteVersion(), r.supervisor(), r.aoBerechtigt());
         Bestaetigungen best = auftrag.bestaetigungen() != null ? auftrag.bestaetigungen()
                 : new Bestaetigungen(false, false, false);
         LocalDate heute = auftrag.stichtag() != null ? auftrag.stichtag() : LocalDate.now();
