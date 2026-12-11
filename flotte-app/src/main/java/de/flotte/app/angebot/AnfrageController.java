@@ -236,7 +236,7 @@ public class AnfrageController {
                 a.getRahmenvertrag() == null ? null : a.getRahmenvertrag().getId(), a.getBranche(),
                 a.getBrancheInfo(), a.getVorversicherer(), a.getAnzahlFlottenrisiken(), a.getVersicherungsbeginn(),
                 a.getEingangsdatum(), a.getQuelle().name(), StatusInfo.von(a.getStatus()),
-                a.getStatus().nachfolger().stream().map(StatusInfo::von).toList(),
+                anfragen.folgestatus(a).stream().map(StatusInfo::von).toList(),
                 a.getZustaendig() == null ? null : a.getZustaendig().getId(),
                 a.getZustaendig() == null ? null : a.getZustaendig().getKennung(), a.getNachlass(), a.getZuschlag(),
                 a.getClosingNachlass(), a.getAngebotspreis(), a.getWeiterleitungKuAm(), a.getBemerkungOeffentlich(),

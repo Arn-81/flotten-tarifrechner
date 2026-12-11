@@ -78,6 +78,7 @@ class AngebotsstreckeTest {
 
     static final RequestPostProcessor UW = user("uw1").authorities(() -> "SACHBEARBEITUNG", () -> "LESEN");
     static final RequestPostProcessor AO = user("ao1").authorities(() -> "SACHBEARBEITUNG", () -> "LESEN");
+    static final RequestPostProcessor SV = user("sv1").authorities(() -> "SACHBEARBEITUNG", () -> "LESEN");
     static final RequestPostProcessor LESER = user("lese1").authorities(() -> "LESEN");
     static final String BEST = "{\"rahmenpoliceAbweichungUebernehmen\":true,\"plausibilitaetsHinweiseBestaetigen\":true,"
             + "\"volumenKontrolleBestaetigt\":true}";
@@ -136,8 +137,11 @@ class AngebotsstreckeTest {
         assertThat(a.get("rahmenvertragId").isNull()).isFalse();
         // ANB-09: gleiche Rahmenpolice + Vermittler + Jahr
         aufruf(post("/api/anfragen"), UW, neu, 409);
-        // erzwungene Uebergaenge
-        aufruf(post("/api/anfragen/" + anfrageId + "/status"), UW, "{\"status\":\"ANGENOMMEN\"}", 400);
+        // Rueckmeldung erst nach einem abgegebenen Angebot (G-02)
+        JsonNode r = aufruf(post("/api/anfragen/" + anfrageId + "/status"), UW, "{\"status\":\"ANGENOMMEN\"}", 400);
+        assertThat(r.toString()).contains("noch kein Angebot abgegeben");
+        assertThat(a.get("folgestatus").toString()).contains("DATEN_ANGEFORDERT", "ANGEBOT_ABGEGEBEN")
+                .doesNotContain("ANGENOMMEN", "DATENSATZ_ANGELEGT");
         // Abgabe ohne Angebotspreis nicht moeglich (ANB-04)
         JsonNode p = aufruf(post("/api/anfragen/" + anfrageId + "/status"), UW, "{\"status\":\"ANGEBOT_ABGEGEBEN\"}", 400);
         assertThat(p.get("meldungen").toString()).contains("Angebotspreis fehlt");
@@ -245,5 +249,13 @@ class AngebotsstreckeTest {
         List<String> aktionen = audit.valueStream().map(x -> x.get("aktion").asString()).toList();
         assertThat(aktionen).contains("ANGELEGT", "BERECHNET", "VERSENDET", "GEAENDERT");
         assertThat(audit.toString()).contains("bemerkungIntern", "ANGENOMMEN");
+
+        // Abgeschlossen: nur Supervisor/Admin oeffnet wieder, mit Begruendung (G-02)
+        assertThat(aufruf(get("/api/anfragen/" + anfrageId), UW, null, 200).get("folgestatus").size()).isZero();
+        aufruf(post("/api/anfragen/" + anfrageId + "/status"), UW, "{\"status\":\"NICHT_ANGENOMMEN\"}", 400);
+        aufruf(post("/api/anfragen/" + anfrageId + "/status"), SV, "{\"status\":\"NICHT_ANGENOMMEN\"}", 400);
+        JsonNode korrigiert = aufruf(post("/api/anfragen/" + anfrageId + "/status"), SV,
+                "{\"status\":\"NICHT_ANGENOMMEN\",\"bemerkung\":\"Fehlklick korrigiert\"}", 200);
+        assertThat(korrigiert.get("status").get("name").asString()).isEqualTo("NICHT_ANGENOMMEN");
     }
 }

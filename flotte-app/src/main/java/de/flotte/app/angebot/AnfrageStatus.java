@@ -1,11 +1,8 @@
 package de.flotte.app.angebot;
 
-import java.util.EnumSet;
-import java.util.Set;
-
 /**
- * Status einer Anfrage (Werteliste tbl_Status der AnbahnungsDB, Nummern in {@link #code()}). Die erlaubten
- * Uebergaenge folgen dem Statusmodell der Analyse (Kap. 5.1); im Altsystem waren sie nicht erzwungen.
+ * Status einer Anfrage (Werteliste tbl_Status der AnbahnungsDB, Nummern in {@link #code()}). Uebergaenge haengen
+ * an den Pflichtdaten des Zielstatus, nicht an einer festen Reihenfolge (G-02, siehe {@link #erreichbar}).
  */
 public enum AnfrageStatus {
     EINGEGANGEN(1, "Angebotsanfrage eingegangen", false),
@@ -31,17 +28,30 @@ public enum AnfrageStatus {
     public String bezeichnung() { return bezeichnung; }
     public boolean abschliessend() { return abschliessend; }
 
-    /** Status, in die von hier aus gewechselt werden darf. */
-    public Set<AnfrageStatus> nachfolger() {
-        return switch (this) {
-            case DATENSATZ_ANGELEGT -> EnumSet.of(EINGEGANGEN, DATEN_ANGEFORDERT, ANGEBOT_ABGEGEBEN, ABGABE_ABGELEHNT);
-            case EINGEGANGEN -> EnumSet.of(DATEN_ANGEFORDERT, ANGEBOT_ABGEGEBEN, ABGABE_ABGELEHNT);
-            case DATEN_ANGEFORDERT -> EnumSet.of(EINGEGANGEN, ANGEBOT_ABGEGEBEN, ABGABE_ABGELEHNT);
-            // Ein ueberarbeitetes Angebot kann erneut abgegeben werden
-            case ANGEBOT_ABGEGEBEN -> EnumSet.of(ANGEBOT_ABGEGEBEN, ANGENOMMEN, NICHT_ANGENOMMEN, KEINE_RUECKMELDUNG);
-            case KEINE_RUECKMELDUNG -> EnumSet.of(ANGEBOT_ABGEGEBEN, ANGENOMMEN, NICHT_ANGENOMMEN);
-            case ABGABE_ABGELEHNT, ANGENOMMEN, NICHT_ANGENOMMEN -> EnumSet.noneOf(AnfrageStatus.class);
-        };
+    /**
+     * Ob von hier nach {@code ziel} gewechselt werden darf (G-02). Es gibt keine feste Reihenfolge: ob die Daten fuer
+     * den Zielstatus reichen, pruefen die Regeln ANB-01 bis ANB-08. Fest sind nur diese Punkte:
+     * <ul>
+     *   <li>„Datensatz angelegt“ ist nur Anfangsstatus (Altdatenimport), kein Ziel.</li>
+     *   <li>Gleicher Status nur bei „Angebot abgegeben“ (ueberarbeitetes Angebot erneut abgegeben).</li>
+     *   <li>Rueckmeldungsstatus (angenommen, nicht angenommen, keine Rueckmeldung) erst, wenn die Anfrage
+     *       schon einmal „Angebot abgegeben“ war.</li>
+     * </ul>
+     * Das Verlassen eines abschliessenden Status (Wiedereroeffnen) regelt {@code AnfrageDienst}.
+     */
+    public boolean erreichbar(AnfrageStatus ziel, boolean warAbgegeben) {
+        if (ziel == DATENSATZ_ANGELEGT) {
+            return false;
+        }
+        if (ziel == this) {
+            return this == ANGEBOT_ABGEGEBEN;
+        }
+        return !ziel.rueckmeldung() || warAbgegeben;
+    }
+
+    /** Status, der eine Rueckmeldung auf ein abgegebenes Angebot beschreibt. */
+    public boolean rueckmeldung() {
+        return this == ANGENOMMEN || this == NICHT_ANGENOMMEN || this == KEINE_RUECKMELDUNG;
     }
 
     /** Status vor Abgabe eines Angebots (Regeln ANB-03, ANB-08). */

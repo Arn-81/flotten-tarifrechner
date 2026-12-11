@@ -11,7 +11,7 @@ Excel-Ablage auf dem Laufwerk, den Outlook-Entwurf aus dem Core-Add-in und die I
 | `tarifkern-web` | REST-Schnittstelle des Rechners als Bibliothek (vorher in `tarifkern-service`). Rechte kommen über `BerechtigungsQuelle` | TAR-19 |
 | `flotte-app` · `plattform` | Anmeldung (Kennung/Passwort, Sitzung, CSRF), Rollen, Benutzerverwaltung, Audit-Log, Konfiguration, Erststart | SYS-04, ANB-13 |
 | `flotte-app` · `stammdaten` | Vermittler (mit Prüfziffer, Vertriebsweg, Mail-Overrides), Rahmenverträge, Wertelisten (aus der Tarifversion übernommen), Vermittler-Abgleich (Upsert) | TAR-18, IF-06, MAIL-05 |
-| `flotte-app` · `angebot` | Anfrage mit Statusmodell und erzwungenen Übergängen, Pflichtfeldregeln, Dublettenregel, Angebote (Haupt + Alternativen) als Snapshot von Eingabe, Rückfrage-Antworten und Ergebnis | ANB-01 bis 12 |
+| `flotte-app` · `angebot` | Anfrage mit Statusmodell (Übergänge an Pflichtdaten gekoppelt, G-02), Pflichtfeldregeln, Dublettenregel, Angebote (Haupt + Alternativen) als Snapshot von Eingabe, Rückfrage-Antworten und Ergebnis | ANB-01 bis 12 |
 | `flotte-app` · `dokumente` | Angebots-PDF (Übersicht aller Angebote + Beiträge je Fahrzeug) und Beitragsblatt (Angebotstabelle), Thymeleaf + OpenHTMLtoPDF, Ablage in der Datenbank mit SHA-256 | ANG-02, ANG-04 |
 | `flotte-app` · `kommunikation` | Angebotsmail je Vertriebsweg, Anlagenregeln, Vorschau vor Versand, Versandnachweis | ANG-01 bis 06, MAIL-04, MAIL-07 |
 
@@ -88,7 +88,7 @@ Die Rechner-Endpunkte (`/api/tarifversionen/...`) gibt es unverändert auch hier
 | Nr | Punkt |
 |---|---|
 | G-01 | Angebotspreis in der Anfrage = Jahresbeitrag netto (ohne Versicherungsteuer) des Hauptangebots. Vom Fachbereich bestätigt (Arn, 11.12.2026). |
-| G-02 | Statusübergänge sind nach der Lesart der Analyse (Kap. 5.1) erzwungen; im Altsystem waren sie frei. Mit dem Fachbereich abstimmen. |
+| G-02 | Entschieden (Arn, 11.12.2026): Statuswechsel hängen an den Pflichtdaten des Zielstatus (ANB-01 bis 08), nicht an einer festen Reihenfolge. Fest sind nur: „Datensatz angelegt“ ist kein Ziel; Angenommen/Nicht angenommen/Keine Rückmeldung erst nach einem abgegebenen Angebot; abschließende Status öffnet nur ein Supervisor oder Admin wieder, mit Begründung. |
 | G-03 | Layout des Angebots-PDF ist ein erster Vorschlag aus den Ergebnisdaten, kein 1:1-Nachbau der Output-Blätter (O-01). |
 | G-04 | Mailtexte sind aus den HTML-Vorlagen des Core-Add-ins 1.0.6 übernommen und als Vorlagen im Code; eine Vorlagenverwaltung mit Versionen folgt. |
 | G-05 | Firmen-Login (SSO) und zeilenbasierte Rechte (RD/VD) sind vorbereitet, aber nicht umgesetzt. |

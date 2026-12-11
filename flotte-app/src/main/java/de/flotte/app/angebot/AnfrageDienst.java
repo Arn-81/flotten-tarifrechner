@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.flotte.app.plattform.AktuellerBenutzer;
+import de.flotte.app.plattform.AppRolle;
+import de.flotte.app.plattform.Benutzer;
 import de.flotte.app.plattform.Audit;
 import de.flotte.app.plattform.BenutzerRepository;
 import de.flotte.app.plattform.Fehler;
@@ -100,9 +102,19 @@ public class AnfrageDienst {
 
     /** Statuswechsel innerhalb einer laufenden Transaktion (z. B. beim Versand). */
     Anfrage statusSetzen(Anfrage a, AnfrageStatus ziel, String bemerkung) {
-        if (!a.getStatus().nachfolger().contains(ziel)) {
+        if (!a.getStatus().erreichbar(ziel, warAbgegeben(a))) {
             throw new Fehler.Unzulaessig("Statuswechsel von „" + a.getStatus().bezeichnung() + "“ nach „"
-                    + ziel.bezeichnung() + "“ ist nicht vorgesehen.");
+                    + ziel.bezeichnung() + "“ ist nicht vorgesehen"
+                    + (ziel.rueckmeldung() ? ": Es wurde noch kein Angebot abgegeben." : "."));
+        }
+        if (a.getStatus().abschliessend()) {
+            if (!darfWiedereroeffnen()) {
+                throw new Fehler.Unzulaessig("Die Anfrage ist abgeschlossen („" + a.getStatus().bezeichnung()
+                        + "“). Wieder öffnen kann sie nur ein Supervisor oder Admin.");
+            }
+            if (bemerkung == null || bemerkung.isBlank()) {
+                throw new Fehler.Unzulaessig("Zum Wiedereröffnen bitte eine Bemerkung mit dem Grund angeben.");
+            }
         }
         pruefen(a, ziel);
         AnfrageStatus alt = a.getStatus();
@@ -111,6 +123,29 @@ public class AnfrageDienst {
         historie.save(new StatusEintrag(a.getId(), ziel, aktuell.kennung(), bemerkung));
         audit.aenderungen(OBJEKT, a.getId(), Map.of("status", alt), Map.of("status", ziel));
         return anfragen.saveAndFlush(a);
+    }
+
+    /** Status, in die der angemeldete Benutzer von hier aus wechseln kann (Daten werden erst beim Wechsel geprueft). */
+    public List<AnfrageStatus> folgestatus(Anfrage a) {
+        if (a.getStatus().abschliessend() && !darfWiedereroeffnen()) {
+            return List.of();
+        }
+        boolean abgegeben = warAbgegeben(a);
+        return java.util.Arrays.stream(AnfrageStatus.values())
+                .filter(z -> a.getStatus().erreichbar(z, abgegeben)).toList();
+    }
+
+    /** Ob die Anfrage schon einmal „Angebot abgegeben“ war (Historie oder aktueller Status). */
+    boolean warAbgegeben(Anfrage a) {
+        return a.getStatus() == AnfrageStatus.ANGEBOT_ABGEGEBEN || a.getStatus().rueckmeldung()
+                || historie.findByAnfrageIdOrderByIdAsc(a.getId()).stream()
+                        .anyMatch(h -> h.getStatus() == AnfrageStatus.ANGEBOT_ABGEGEBEN);
+    }
+
+    /** Abschliessende Status duerfen nur Supervisor (Tarifrolle) und Admins wieder oeffnen. */
+    boolean darfWiedereroeffnen() {
+        Benutzer b = aktuell.benutzer();
+        return b.getRollen().contains(AppRolle.ADMIN) || "supervisor".equalsIgnoreCase(b.getTarifrolle());
     }
 
     /**
@@ -129,7 +164,7 @@ public class AnfrageDienst {
     /** Prueft, ob die Anfrage mit diesem Hauptangebot als „Angebot abgegeben“ gelten kann (vor dem Versand). */
     public AnfrageRegeln.Pruefung abgabePruefen(Long anfrageId, Angebot haupt) {
         Anfrage a = laden(anfrageId);
-        if (!a.getStatus().nachfolger().contains(AnfrageStatus.ANGEBOT_ABGEGEBEN)) {
+        if (a.getStatus().abschliessend()) {
             return new AnfrageRegeln.Pruefung(List.of("Im Status „" + a.getStatus().bezeichnung()
                     + "“ kann kein Angebot abgegeben werden."), List.of());
         }
