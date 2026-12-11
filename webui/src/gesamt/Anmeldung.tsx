@@ -24,6 +24,7 @@ export default function Anmeldung({ onAngemeldet }: { onAngemeldet: () => void }
   return (
     <div className="anmeldung">
       <form onSubmit={los}>
+        <img className="logo" src="/logo-wuerttembergische.png" alt="Württembergische" />
         <h1>Flotte</h1>
         <p className="erklaerung">Anfragen, Angebote und Tarifrechner Kfz-Flotte</p>
         <label>

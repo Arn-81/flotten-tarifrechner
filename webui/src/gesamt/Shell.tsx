@@ -31,7 +31,10 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
 
   const kopf = (
     <div className="app-kopf">
-      <span className="marke">Flotte</span>
+      <a className="marke" href="#/anfragen" title="Zur Anfrageliste">
+        <img src="/logo-wuerttembergische-hell.png" alt="Württembergische" />
+        <span>Flotte</span>
+      </a>
       <a className={bereich === "anfragen" ? "aktiv" : ""} href="#/anfragen">Anfragen</a>
       <a className={bereich === "rechner" ? "aktiv" : ""} href="#/rechner">Tarifrechner</a>
       <a className={bereich === "stammdaten" ? "aktiv" : ""} href="#/stammdaten">Stammdaten</a>

@@ -1,6 +1,10 @@
 /* Gesamtanwendung: Rahmen, Listen, Karten, Formulare */
 .app-kopf { display: flex; align-items: center; gap: 0.2rem; padding: 0.45rem 1.5rem; background: #1f2933; color: #e5e9ef; flex-wrap: wrap; }
-.app-kopf .marke { font-weight: 700; letter-spacing: 0.04em; margin-right: 1rem; color: #fff; }
+.app-kopf a.marke { display: inline-flex; align-items: center; gap: 0.6rem; margin-right: 1rem; padding: 0.2rem 0.4rem 0.2rem 0; color: #fff; font-weight: 700; letter-spacing: 0.04em; }
+.app-kopf a.marke:hover { background: none; }
+.app-kopf a.marke img { height: 22px; width: auto; display: block; }
+.app-kopf a.marke span { padding-left: 0.6rem; border-left: 1px solid rgba(255, 255, 255, 0.35); font-weight: 600; }
+.anmeldung img.logo { width: 100%; max-width: 260px; height: auto; display: block; margin-bottom: 0.8rem; }
 .app-kopf a { color: #c9d1db; text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 6px; }
 .app-kopf a.aktiv, .app-kopf a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 .app-kopf .luecke { flex: 1; }
