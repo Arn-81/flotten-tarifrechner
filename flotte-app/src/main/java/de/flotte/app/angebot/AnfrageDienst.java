@@ -182,6 +182,44 @@ public class AnfrageDienst {
         return statusSetzen(a, AnfrageStatus.ANGEBOT_ABGEGEBEN, bemerkung);
     }
 
+    /**
+     * Angaben, die erst im Rechner erfasst wurden, in die Anfrage uebernehmen, solange sie dort leer sind
+     * (keine Doppelerfassung; vorhandene Werte der Anfrage bleiben unveraendert).
+     */
+    void ausRechnerErgaenzen(Anfrage a, de.flotte.tarif.kern.api.GesamtFlotte g) {
+        if (g == null) {
+            return;
+        }
+        Map<String, Object> vorher = abbild(a);
+        boolean geaendert = false;
+        if (leer(a.getVorversicherer()) && !leer(g.vorversicherer())) {
+            a.setVorversicherer(g.vorversicherer().trim());
+            geaendert = true;
+        }
+        if (leer(a.getBranche()) && !leer(g.branche())) {
+            a.setBranche(g.branche().trim());
+            geaendert = true;
+        }
+        if (a.getVersicherungsbeginn() == null && g.versicherungsbeginn() != null) {
+            a.setVersicherungsbeginn(g.versicherungsbeginn());
+            geaendert = true;
+        }
+        if (geaendert) {
+            a.gestempelt(aktuell.kennung());
+            audit.aenderungen(OBJEKT, a.getId(), vorher, abbild(a));
+            anfragen.save(a);
+        }
+    }
+
+    private static boolean leer(String s) {
+        return s == null || s.isBlank();
+    }
+
+    /** Was fuer einen Wechsel in diesen Status noch fehlt (leer = moeglich). */
+    public List<String> fehltFuer(Anfrage a, AnfrageStatus ziel) {
+        return regeln.pruefe(a, ziel).fehler();
+    }
+
     public AnfrageRegeln.Pruefung pruefung(Anfrage a) {
         return regeln.pruefe(a, a.getStatus());
     }

@@ -11,11 +11,22 @@ export interface Sitzung {
   mailVersandmodus: string;
 }
 
+export type Phase = "EINGANG" | "KLAEREN" | "ABGEGEBEN" | "ERGEBNIS";
+export type AmZug = "WIR" | "WARTEN" | "GEWONNEN" | "VERLOREN" | "NEUTRAL";
+
 export interface StatusInfo {
   name: string;
   code: number;
   bezeichnung: string;
   abschliessend: boolean;
+  phase: Phase;
+  amZug: AmZug;
+}
+
+/** Möglicher Statuswechsel; fehlt = Angaben, die dafür noch fehlen. */
+export interface StatusWahl {
+  status: StatusInfo;
+  fehlt: string[];
 }
 
 export type Vertriebsweg = "MAKLER" | "AUSSENDIENST" | "SONSTIGE";
@@ -92,6 +103,7 @@ export interface AnfrageZeile {
   angebotspreis: number | null;
   zustaendig: string | null;
   geaendertAm: string;
+  statusSeit: string | null;
 }
 
 export interface AngebotZeile {
@@ -167,7 +179,8 @@ export interface AnfrageDetail extends AnfrageDaten {
   rahmenvertragId: number | null;
   quelle: string;
   status: StatusInfo;
-  folgestatus: StatusInfo[];
+  statusSeit: string | null;
+  folgestatus: StatusWahl[];
   zustaendig: string | null;
   version: number;
   angelegtAm: string;

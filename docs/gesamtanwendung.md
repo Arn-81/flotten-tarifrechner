@@ -27,7 +27,7 @@ Excel-Ablage auf dem Laufwerk, den Outlook-Entwurf aus dem Core-Add-in und die I
 
 ## Ablauf Angebot
 
-1. Anfrage anlegen (Status „Angebotsanfrage eingegangen“). Pflichtfelder je Status nach ANB-01 bis 08, Dublette nach
+1. Anfrage anlegen (Status „Eingegangen“). Pflichtfelder je Status nach ANB-01 bis 08, Dublette nach
    ANB-09 (Rahmenpolice + Vermittler + Jahr), Prüfziffer der Rahmenpolice als Hinweis.
 2. „Angebot rechnen“ öffnet den bekannten Rechner, vorbelegt mit Kopfdaten der Anfrage und des Vermittlers (bzw. der
    Eingabe des Hauptangebots). Flottenname, Rahmenpolice, Ersteller und Vermittlernummer setzt der Server.
@@ -52,6 +52,26 @@ Feste Anlagen (Leistungsübersicht, Besondere Bedingungen, Handzettel nur Makler
 liegen nicht im Repository, sondern im Verzeichnis `flotte.angebot.anlagen` (Standard `daten/anlagen`). Die Dateien
 aus `ExcelMakro/Releases/1.0.6/Dateianhänge` dorthin kopieren. Das Beitragsblatt geht nur an den Außendienst (ANG-02),
 bei Maklern wird es nur abgelegt (ANG-01). CC/BCC (ANG-05) über `flotte.mail.cc` / `flotte.mail.bcc`.
+
+## Status einer Anfrage
+
+| Code | Anzeige | Text im Excel/Altsystem | Phase | Farbe (wer ist am Zug) |
+|---|---|---|---|---|
+| 1 | Eingegangen | Angebotsanfrage eingegangen | Eingang | blau: wir |
+| 2 | Daten angefordert | fehlende Daten angefordert | Daten klären | gelb: warten |
+| 3 | Angebot abgegeben | Angebot abgegeben | Angebot abgegeben | gelb: warten |
+| 7 | Keine Rückmeldung | keine Rückmeldung | Angebot abgegeben | gelb: warten |
+| 5 | Angenommen | Angebot angenommen | Ergebnis | grün |
+| 6 | Vom Kunden abgelehnt | Angebot nicht angenommen | Ergebnis | rot |
+| 4 | Kein Angebot (von uns abgelehnt) | Abgabe Angebot abgelehnt | Ergebnis | grau |
+| 8 | Importiert | Datensatz angelegt | Eingang | grau |
+
+In der Datenbank steht weiter der Name des Status (z. B. `ANGEBOT_ABGEGEBEN`), in den Rechner geht der Excel-Text.
+Die Anfrage zeigt eine Phasenleiste und den üblichen nächsten Schritt als Hauptknopf (Angebot rechnen bzw. per Mail
+versenden, danach „Ergebnis erfassen“). Für jeden möglichen Wechsel liefert `GET /api/anfragen/{id}` unter
+`folgestatus[].fehlt` die Angaben, die dafür noch fehlen; solche Knöpfe sind gesperrt. Wartende Anfragen zeigen
+„seit X Tagen“ (letzter Statuswechsel). „Status“ gibt es nur bei der Anfrage; Angebote haben eine Version
+(Entwurf/versendet/verworfen), Mails einen Versand (ok/fehlgeschlagen), Rahmenverträge einen Vertragsstand.
 
 ## Bedienung des Rechners
 

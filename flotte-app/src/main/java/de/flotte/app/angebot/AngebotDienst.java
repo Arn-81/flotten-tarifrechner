@@ -95,6 +95,7 @@ public class AngebotDienst {
         neu.setHauptangebot(erstes);
         neu.setBezeichnung(bezeichnung(auftrag.bezeichnung(), erstes, nummer));
         uebernehmen(neu, b);
+        anfragen.ausRechnerErgaenzen(a, b.eingabe.gesamtFlotte());
         neu = angebote.save(neu);
         audit.ereignis(AnfrageDienst.OBJEKT, anfrageId, "BERECHNET",
                 "Angebot " + nummer + " (" + neu.getBezeichnung() + "): " + neu.getBeitragNetto() + " € netto");
@@ -121,6 +122,7 @@ public class AngebotDienst {
             ang.setBezeichnung(auftrag.bezeichnung().trim());
         }
         uebernehmen(ang, b);
+        anfragen.ausRechnerErgaenzen(a, b.eingabe.gesamtFlotte());
         audit.ereignis(AnfrageDienst.OBJEKT, a.getId(), "BERECHNET",
                 "Angebot " + ang.getNummer() + " neu gerechnet: " + ang.getBeitragNetto() + " € netto");
         return new Rechenlauf(angebote.saveAndFlush(ang), b.ergebnis);
@@ -263,7 +265,7 @@ public class AngebotDienst {
             // Der Rechner erwartet eine sechsstellige User-ID; andere Kennungen nicht uebernehmen
             String zustaendig = a.getZustaendig() == null ? null : a.getZustaendig().getKennung();
             setzeWennLeer(g, "zustaendigUserId", zustaendig != null && zustaendig.matches("[A-Za-z0-9]{6}") ? zustaendig : null);
-            setzeWennLeer(g, "status", AnfrageStatus.ANGEBOT_ABGEGEBEN.bezeichnung());
+            setzeWennLeer(g, "status", AnfrageStatus.ANGEBOT_ABGEGEBEN.excelText());
             setzeWennLeer(g, "bemerkungOeffentlich", a.getBemerkungOeffentlich());
             setzeWennLeer(g, "bemerkungIntern", a.getBemerkungIntern());
             if (a.getVermittler() != null) {

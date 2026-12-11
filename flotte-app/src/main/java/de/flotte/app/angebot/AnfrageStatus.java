@@ -5,24 +5,41 @@ package de.flotte.app.angebot;
  * an den Pflichtdaten des Zielstatus, nicht an einer festen Reihenfolge (G-02, siehe {@link #erreichbar}).
  */
 public enum AnfrageStatus {
-    EINGEGANGEN(1, "Angebotsanfrage eingegangen", false),
-    DATEN_ANGEFORDERT(2, "fehlende Daten angefordert", false),
-    ANGEBOT_ABGEGEBEN(3, "Angebot abgegeben", false),
-    ABGABE_ABGELEHNT(4, "Abgabe Angebot abgelehnt", true),
-    ANGENOMMEN(5, "Angebot angenommen", true),
-    NICHT_ANGENOMMEN(6, "Angebot nicht angenommen", true),
-    KEINE_RUECKMELDUNG(7, "keine Rückmeldung", false),
-    DATENSATZ_ANGELEGT(8, "Datensatz angelegt", false);
+    EINGEGANGEN(1, "Eingegangen", "Angebotsanfrage eingegangen", false, Phase.EINGANG, AmZug.WIR),
+    DATEN_ANGEFORDERT(2, "Daten angefordert", "fehlende Daten angefordert", false, Phase.KLAEREN, AmZug.WARTEN),
+    ANGEBOT_ABGEGEBEN(3, "Angebot abgegeben", "Angebot abgegeben", false, Phase.ABGEGEBEN, AmZug.WARTEN),
+    ABGABE_ABGELEHNT(4, "Kein Angebot (von uns abgelehnt)", "Abgabe Angebot abgelehnt", true, Phase.ERGEBNIS, AmZug.NEUTRAL),
+    ANGENOMMEN(5, "Angenommen", "Angebot angenommen", true, Phase.ERGEBNIS, AmZug.GEWONNEN),
+    NICHT_ANGENOMMEN(6, "Vom Kunden abgelehnt", "Angebot nicht angenommen", true, Phase.ERGEBNIS, AmZug.VERLOREN),
+    KEINE_RUECKMELDUNG(7, "Keine Rückmeldung", "keine Rückmeldung", false, Phase.ABGEGEBEN, AmZug.WARTEN),
+    DATENSATZ_ANGELEGT(8, "Importiert", " Datensatz angelegt", false, Phase.EINGANG, AmZug.NEUTRAL);
+
+    /** Phase im Ablauf (fuer die Phasenleiste). */
+    public enum Phase { EINGANG, KLAEREN, ABGEGEBEN, ERGEBNIS }
+
+    /** Wer am Zug ist (Farbe in der Oberflaeche). */
+    public enum AmZug { WIR, WARTEN, GEWONNEN, VERLOREN, NEUTRAL }
 
     private final int code;
     private final String bezeichnung;
+    private final String excelText;
     private final boolean abschliessend;
+    private final Phase phase;
+    private final AmZug amZug;
 
-    AnfrageStatus(int code, String bezeichnung, boolean abschliessend) {
+    AnfrageStatus(int code, String bezeichnung, String excelText, boolean abschliessend, Phase phase, AmZug amZug) {
         this.code = code;
         this.bezeichnung = bezeichnung;
+        this.excelText = excelText;
         this.abschliessend = abschliessend;
+        this.phase = phase;
+        this.amZug = amZug;
     }
+
+    /** Text wie in der Auswahlliste des Excel-Rechners (Zelle B95) und der AnbahnungsDB. */
+    public String excelText() { return excelText; }
+    public Phase phase() { return phase; }
+    public AmZug amZug() { return amZug; }
 
     public int code() { return code; }
     public String bezeichnung() { return bezeichnung; }

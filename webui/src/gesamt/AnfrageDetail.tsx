@@ -4,6 +4,7 @@ import AnfrageFormular from "./AnfrageFormular";
 import { datum, Meldungen, prozent, zeitpunkt } from "./hilfen";
 import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
 import { gehe } from "./Shell";
+import { Phasenleiste, StatusMarke, Verlauf, WechselKnopf } from "./StatusBereich";
 import type { AnfrageDaten, AnfrageDetail, AuditZeile, MailEntwurf, Sitzung, VersandErgebnis } from "./typen";
 
 type Fehlerzustand = { text: string; meldungen: string[] } | null;
@@ -68,6 +69,21 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
     }
   }
 
+  async function mailOeffnen() {
+    setFehler(null);
+    try {
+      setEntwurf(await senden<MailEntwurf>("POST", `/api/anfragen/${id}/mail/entwurf`, { angebote: auswahl }));
+      setAn("");
+    } catch (e) {
+      setFehler(alsFehler(e));
+    }
+  }
+
+  function wechseln(status: string) {
+    return aktion(() => senden("POST", `/api/anfragen/${id}/status`, { status, bemerkung: statusBemerkung || null, version: a!.version }),
+      "Status geändert.").then(() => setStatusBemerkung(""));
+  }
+
   if (!a) return <Meldungen fehler={fehler?.text ?? "Lade …"} />;
   const aktive = a.angebote.filter((x) => x.status !== "VERWORFEN");
   const offen = !a.status.abschliessend;
@@ -79,8 +95,9 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
         <h2>
           {a.flottenname} <span className="leise">· {a.rahmenpolice} · Anfrage {a.id}</span>
         </h2>
-        <span className={`status s${a.status.code}`}>{a.status.bezeichnung}</span>
+        <StatusMarke status={a.status} seit={a.statusSeit} />
       </div>
+      <Phasenleiste status={a.status} besucht={a.historie.map((h) => h.status.phase)} />
       <Meldungen fehler={fehler?.text ?? null} meldungen={fehler?.meldungen} />
       {meldung && <div className="hinweis ok">{meldung}</div>}
       {a.hinweise.length > 0 && (
@@ -113,29 +130,46 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
 
         <section className="karte schmal">
           <h3>Status</h3>
-          {schreiben && a.folgestatus.length > 0 && (
-            <>
-              <input placeholder="Bemerkung zum Statuswechsel" value={statusBemerkung} onChange={(e) => setStatusBemerkung(e.target.value)} />
-              <div className="statusknoepfe">
-                {a.folgestatus.map((s) => (
-                  <button key={s.name} disabled={laeuft} onClick={() =>
-                    aktion(() => senden("POST", `/api/anfragen/${id}/status`, { status: s.name, bemerkung: statusBemerkung || null, version: a.version }),
-                      `Status: ${s.bezeichnung}`).then(() => setStatusBemerkung(""))}>
-                    → {s.bezeichnung}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-          <ol className="historie">
-            {[...a.historie].reverse().map((h, i) => (
-              <li key={i}>
-                <b>{h.status.bezeichnung}</b>
-                <div className="klein leise">{zeitpunkt(h.zeitpunkt)} · {h.benutzer}</div>
-                {h.bemerkung && <div className="klein">{h.bemerkung}</div>}
-              </li>
-            ))}
-          </ol>
+          {(() => {
+            const vorAbgabe = ["EINGEGANGEN", "DATEN_ANGEFORDERT", "DATENSATZ_ANGELEGT"].includes(a.status.name);
+            const ergebnisWahl = ["ANGENOMMEN", "NICHT_ANGENOMMEN", "KEINE_RUECKMELDUNG"];
+            const haupt = a.status.phase === "ABGEGEBEN" ? a.folgestatus.filter((w) => ergebnisWahl.includes(w.status.name)) : [];
+            const weitere = a.folgestatus.filter((w) => !haupt.includes(w));
+            return (
+              <>
+                {vorAbgabe && schreiben && (
+                  <div className="naechster">
+                    <div className="klein leise">Nächster Schritt</div>
+                    {aktive.length === 0 ? (
+                      <button className="haupt" onClick={() => gehe(`anfragen/${id}/rechnen`)}>Angebot rechnen</button>
+                    ) : (
+                      <button className="haupt" disabled={laeuft || auswahl.length === 0} onClick={mailOeffnen}>Angebot per Mail versenden …</button>
+                    )}
+                    <div className="klein leise">Der Versand setzt den Status auf „Angebot abgegeben“.</div>
+                  </div>
+                )}
+                {haupt.length > 0 && schreiben && (
+                  <div className="naechster">
+                    <div className="klein leise">Ergebnis erfassen</div>
+                    {haupt.map((w) => <WechselKnopf key={w.status.name} wahl={w} haupt={w.status.name === "ANGENOMMEN"} laeuft={laeuft} onWechsel={wechseln} />)}
+                  </div>
+                )}
+                {a.status.abschliessend && <p className="klein leise">Die Anfrage ist abgeschlossen.{weitere.length > 0 && " Als Supervisor kannst du sie mit Begründung wieder öffnen."}</p>}
+                {schreiben && (haupt.length > 0 || weitere.length > 0) && (
+                  <input placeholder={a.status.abschliessend ? "Begründung (Pflicht beim Wiedereröffnen)" : "Bemerkung zum Statuswechsel (optional)"}
+                    value={statusBemerkung} onChange={(e) => setStatusBemerkung(e.target.value)} />
+                )}
+                {schreiben && weitere.length > 0 && (
+                  <details className="weitere" open={a.status.abschliessend}>
+                    <summary>{a.status.abschliessend ? "Wieder öffnen" : "Weitere Statuswechsel"}</summary>
+                    {weitere.map((w) => <WechselKnopf key={w.status.name} wahl={w} laeuft={laeuft} onWechsel={wechseln} />)}
+                  </details>
+                )}
+              </>
+            );
+          })()}
+          <h4 className="verlauf-titel">Verlauf</h4>
+          <Verlauf historie={a.historie} />
         </section>
       </div>
 
@@ -156,7 +190,7 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
           <table className="liste">
             <thead>
               <tr>
-                <th></th><th>Nr.</th><th>Bezeichnung</th><th>Status</th><th className="r">Fahrzeuge</th>
+                <th></th><th>Nr.</th><th>Bezeichnung</th><th>Version</th><th className="r">Fahrzeuge</th>
                 <th className="r">Netto</th><th className="r">Brutto</th><th>Nachlass / Zuschlag</th><th>Tarif / Rolle</th><th>Gerechnet</th><th></th>
               </tr>
             </thead>
@@ -171,7 +205,7 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
                   </td>
                   <td>{g.nummer}</td>
                   <td>{g.bezeichnung} {g.hauptangebot && <span className="marke-klein">Hauptangebot</span>}</td>
-                  <td>{{ ENTWURF: "Entwurf", VERSENDET: "versendet", VERWORFEN: "verworfen" }[g.status]}</td>
+                  <td><span className={`version v-${g.status.toLowerCase()}`}>{{ ENTWURF: "Entwurf", VERSENDET: "versendet", VERWORFEN: "verworfen" }[g.status]}</span></td>
                   <td className="betrag">{g.anzahlFahrzeuge}</td>
                   <td className="betrag">{euro(g.beitragNetto)}</td>
                   <td className="betrag">{euro(g.beitragBrutto)}</td>
@@ -199,15 +233,7 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
               PDF erzeugen
             </button>
             {offen && (
-              <button className="haupt" disabled={laeuft || auswahl.length === 0} onClick={async () => {
-                setFehler(null);
-                try {
-                  setEntwurf(await senden<MailEntwurf>("POST", `/api/anfragen/${id}/mail/entwurf`, { angebote: auswahl }));
-                  setAn("");
-                } catch (e) {
-                  setFehler(alsFehler(e));
-                }
-              }}>
+              <button className="haupt" disabled={laeuft || auswahl.length === 0} onClick={mailOeffnen}>
                 Angebot per Mail versenden …
               </button>
             )}
@@ -236,7 +262,7 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
             <ul className="dokumente">
               {a.nachrichten.map((n) => (
                 <li key={n.id}>
-                  <b className={n.status === "VERSENDET" ? "gruen" : "rot"}>{n.status === "VERSENDET" ? "versendet" : "Fehler"}</b>{" "}
+                  <b className={n.status === "VERSENDET" ? "gruen" : "rot"}>{n.status === "VERSENDET" ? "Versand ok" : "Versand fehlgeschlagen"}</b>{" "}
                   {zeitpunkt(n.versandtAm)} · {n.versandtVon} · an {n.anFachlich}
                   {n.versandmodus !== "ECHT" && <span className="klein leise"> (Modus {n.versandmodus}: {n.versandmodus === "TEST" ? `umgeleitet an ${n.an}` : n.ablage})</span>}
                   {n.fehler && <div className="klein rot">{n.fehler}</div>}

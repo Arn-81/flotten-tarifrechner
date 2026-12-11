@@ -142,6 +142,12 @@ class AngebotsstreckeTest {
         assertThat(r.toString()).contains("noch kein Angebot abgegeben");
         assertThat(a.get("folgestatus").toString()).contains("DATEN_ANGEFORDERT", "ANGEBOT_ABGEGEBEN")
                 .doesNotContain("ANGENOMMEN", "DATENSATZ_ANGELEGT");
+        // Fehlende Angaben werden je moeglichem Wechsel vorab gemeldet
+        JsonNode abgabe = a.get("folgestatus").valueStream()
+                .filter(w -> w.get("status").get("name").asString().equals("ANGEBOT_ABGEGEBEN")).findFirst().orElseThrow();
+        assertThat(abgabe.get("fehlt").toString()).contains("Angebotspreis");
+        assertThat(a.get("status").get("bezeichnung").asString()).isEqualTo("Eingegangen");
+        assertThat(a.get("status").get("amZug").asString()).isEqualTo("WIR");
         // Abgabe ohne Angebotspreis nicht moeglich (ANB-04)
         JsonNode p = aufruf(post("/api/anfragen/" + anfrageId + "/status"), UW, "{\"status\":\"ANGEBOT_ABGEGEBEN\"}", 400);
         assertThat(p.get("meldungen").toString()).contains("Angebotspreis fehlt");

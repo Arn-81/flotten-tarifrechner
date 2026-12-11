@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -57,23 +59,29 @@ public class AnfrageController {
 
     // ------------------------------------------------------------------ Sichten
 
-    public record StatusInfo(String name, int code, String bezeichnung, boolean abschliessend) {
+    public record StatusInfo(String name, int code, String bezeichnung, boolean abschliessend, String phase,
+                             String amZug) {
         static StatusInfo von(AnfrageStatus s) {
-            return new StatusInfo(s.name(), s.code(), s.bezeichnung(), s.abschliessend());
+            return new StatusInfo(s.name(), s.code(), s.bezeichnung(), s.abschliessend(), s.phase().name(),
+                    s.amZug().name());
         }
+    }
+
+    /** Moeglicher Statuswechsel mit den Angaben, die dafuer noch fehlen (leer = jetzt moeglich). */
+    public record StatusWahl(StatusInfo status, List<String> fehlt) {
     }
 
     public record AnfrageZeile(Long id, String rahmenpolice, String flottenname, String vermittlerNr,
                                String vermittlerName, StatusInfo status, LocalDate eingangsdatum,
                                LocalDate versicherungsbeginn, Integer anzahlFlottenrisiken, BigDecimal angebotspreis,
-                               String zustaendig, LocalDateTime geaendertAm) {
-        static AnfrageZeile von(Anfrage a) {
+                               String zustaendig, LocalDateTime geaendertAm, LocalDateTime statusSeit) {
+        static AnfrageZeile von(Anfrage a, LocalDateTime statusSeit) {
             return new AnfrageZeile(a.getId(), a.getRahmenpolice(), a.getFlottenname(),
                     a.getVermittler() == null ? null : a.getVermittler().getVermittlerNr(),
                     a.getVermittler() == null ? null : a.getVermittler().getName(), StatusInfo.von(a.getStatus()),
                     a.getEingangsdatum(), a.getVersicherungsbeginn(), a.getAnzahlFlottenrisiken(),
                     a.getAngebotspreis(), a.getZustaendig() == null ? null : a.getZustaendig().getKennung(),
-                    a.getGeaendertAm());
+                    a.getGeaendertAm(), statusSeit);
         }
     }
 
@@ -114,7 +122,8 @@ public class AnfrageController {
     public record AnfrageDetail(Long id, String rahmenpolice, String flottenname, VermittlerDaten vermittler,
                                 Long rahmenvertragId, String branche, String brancheInfo, String vorversicherer,
                                 Integer anzahlFlottenrisiken, LocalDate versicherungsbeginn, LocalDate eingangsdatum,
-                                String quelle, StatusInfo status, List<StatusInfo> folgestatus, Long zustaendigId,
+                                String quelle, StatusInfo status, LocalDateTime statusSeit,
+                                List<StatusWahl> folgestatus, Long zustaendigId,
                                 String zustaendig, BigDecimal nachlass, BigDecimal zuschlag,
                                 BigDecimal closingNachlass, BigDecimal angebotspreis, LocalDate weiterleitungKuAm,
                                 String bemerkungOeffentlich, String bemerkungIntern, long version,
@@ -152,13 +161,17 @@ public class AnfrageController {
     public List<AnfrageZeile> liste(@RequestParam(required = false) AnfrageStatus status,
                                     @RequestParam(required = false) String suche) {
         String s = suche == null ? "" : suche.trim().toLowerCase();
+        Map<Long, LocalDateTime> seit = new HashMap<>();
+        for (Object[] z : historie.letzteWechsel()) {
+            seit.put((Long) z[0], (LocalDateTime) z[1]);
+        }
         return anfrageRepo.findAllByOrderByEingangsdatumDescIdDesc().stream()
                 .filter(a -> status == null || a.getStatus() == status)
                 .filter(a -> s.isEmpty() || a.getRahmenpolice().contains(s)
                         || a.getFlottenname().toLowerCase().contains(s)
                         || (a.getVermittler() != null && (a.getVermittler().getVermittlerNr().contains(s)
                         || a.getVermittler().getName().toLowerCase().contains(s))))
-                .map(AnfrageZeile::von).toList();
+                .map(a -> AnfrageZeile.von(a, seit.get(a.getId()))).toList();
     }
 
     @GetMapping("/anfragen/{id}")
@@ -231,18 +244,21 @@ public class AnfrageController {
 
     AnfrageDetail detailVon(Anfrage a) {
         AnfrageRegeln.Pruefung p = anfragen.pruefung(a);
+        List<StatusEintrag> verlauf = historie.findByAnfrageIdOrderByIdAsc(a.getId());
         return new AnfrageDetail(a.getId(), a.getRahmenpolice(), a.getFlottenname(),
                 VermittlerDaten.von(a.getVermittler()),
                 a.getRahmenvertrag() == null ? null : a.getRahmenvertrag().getId(), a.getBranche(),
                 a.getBrancheInfo(), a.getVorversicherer(), a.getAnzahlFlottenrisiken(), a.getVersicherungsbeginn(),
                 a.getEingangsdatum(), a.getQuelle().name(), StatusInfo.von(a.getStatus()),
-                anfragen.folgestatus(a).stream().map(StatusInfo::von).toList(),
+                verlauf.isEmpty() ? null : verlauf.get(verlauf.size() - 1).getZeitpunkt(),
+                anfragen.folgestatus(a).stream()
+                        .map(z -> new StatusWahl(StatusInfo.von(z), anfragen.fehltFuer(a, z))).toList(),
                 a.getZustaendig() == null ? null : a.getZustaendig().getId(),
                 a.getZustaendig() == null ? null : a.getZustaendig().getKennung(), a.getNachlass(), a.getZuschlag(),
                 a.getClosingNachlass(), a.getAngebotspreis(), a.getWeiterleitungKuAm(), a.getBemerkungOeffentlich(),
                 a.getBemerkungIntern(), a.getVersion(), a.getAngelegtAm(), a.getAngelegtVon(), a.getGeaendertAm(),
                 a.getGeaendertVon(), p.hinweise(),
-                historie.findByAnfrageIdOrderByIdAsc(a.getId()).stream()
+                verlauf.stream()
                         .map(h -> new HistorieZeile(StatusInfo.von(h.getStatus()), h.getZeitpunkt(), h.getBenutzer(),
                                 h.getBemerkung())).toList(),
                 angebote.zurAnfrage(a.getId()).stream().map(AngebotZeile::von).toList(),

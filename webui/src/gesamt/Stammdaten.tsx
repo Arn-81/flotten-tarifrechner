@@ -175,9 +175,9 @@ function VertragsListe({ pflegen }: { pflegen: boolean }) {
               </select>
             </label>
             <label className="efeld">
-              <span>Status</span>
+              <span>Vertragsstand</span>
               <select value={form.status ?? "ANGEBOT"} onChange={(e) => set("status")(e.target.value)}>
-                <option value="ANGEBOT">Angebot</option><option value="AKTIV">aktiv</option><option value="STORNIERT">storniert</option>
+                <option value="ANGEBOT">im Angebot (noch kein Vertrag)</option><option value="AKTIV">Vertrag aktiv</option><option value="STORNIERT">storniert</option>
               </select>
             </label>
             <Feld label="Beginn" typ="date" wert={form.beginn} onChange={set("beginn")} />
@@ -195,11 +195,11 @@ function VertragsListe({ pflegen }: { pflegen: boolean }) {
       )}
       <div className="tabelle-rahmen">
         <table className="liste">
-          <thead><tr><th>Rahmenpolice</th><th>Kunde</th><th>Vermittler</th><th>Branche</th><th>Status</th><th>Beginn</th><th>iBAP</th></tr></thead>
+          <thead><tr><th>Rahmenpolice</th><th>Kunde</th><th>Vermittler</th><th>Branche</th><th>Vertragsstand</th><th>Beginn</th><th>iBAP</th></tr></thead>
           <tbody>
             {liste.map((r) => (
               <tr key={r.id!} className={pflegen ? "klickbar" : ""} onClick={() => pflegen && setForm(r)}>
-                <td>{r.rahmenpolice}</td><td>{r.kundeName}</td><td>{r.vermittlerNr}</td><td>{r.branche}</td><td>{r.status}</td>
+                <td>{r.rahmenpolice}</td><td>{r.kundeName}</td><td>{r.vermittlerNr}</td><td>{r.branche}</td><td>{({ ANGEBOT: "im Angebot", AKTIV: "Vertrag aktiv", STORNIERT: "storniert" } as Record<string, string>)[r.status ?? ""] ?? r.status}</td>
                 <td>{datum(r.beginn)}</td><td>{r.ibapKlausel ? "ja" : ""}</td>
               </tr>
             ))}

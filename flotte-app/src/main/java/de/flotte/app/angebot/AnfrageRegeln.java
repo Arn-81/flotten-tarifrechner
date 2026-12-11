@@ -47,7 +47,7 @@ public class AnfrageRegeln {
         // ANB-02
         if (status != AnfrageStatus.EINGEGANGEN && status != AnfrageStatus.DATENSATZ_ANGELEGT
                 && leer(a.getVorversicherer())) {
-            fehler.add("Vorversicherung fehlt (unbekannt: „Sonstige“).");
+            fehler.add("Vorversicherung fehlt (falls nicht bekannt: „Unbekannt“ wählen).");
         }
         // ANB-03
         if (status.vorAbgabe() && a.getVermittler() == null) {
