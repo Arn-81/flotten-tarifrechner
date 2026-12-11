@@ -11,8 +11,10 @@
 
   <modules>
     <module>tarifkern</module>
+    <module>tarifkern-web</module>
     <module>webui</module>
     <module>tarifkern-service</module>
+    <module>flotte-app</module>
   </modules>
 
   <properties>

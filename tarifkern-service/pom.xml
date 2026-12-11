@@ -14,7 +14,7 @@
   <dependencies>
     <dependency>
       <groupId>de.flotte.tarif</groupId>
-      <artifactId>tarifkern</artifactId>
+      <artifactId>tarifkern-web</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
@@ -22,10 +22,6 @@
       <artifactId>webui</artifactId>
       <version>${project.version}</version>
       <scope>runtime</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

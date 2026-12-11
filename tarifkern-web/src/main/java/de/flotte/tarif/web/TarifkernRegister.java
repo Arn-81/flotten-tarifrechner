@@ -1,4 +1,4 @@
-package de.flotte.tarif.service;
+package de.flotte.tarif.web;
 
 import java.util.LinkedHashMap;
 import java.util.List;

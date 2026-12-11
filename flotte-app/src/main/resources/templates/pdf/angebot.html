@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<head>
+<meta charset="UTF-8"/>
+<title th:text="'Flottenangebot ' + ${anfrage.flottenname}">Flottenangebot</title>
+<style>
+  @page { size: A4; margin: 18mm 15mm 18mm 15mm;
+          @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-family: Helvetica, Arial, sans-serif; font-size: 8pt; color: #666; }
+          @bottom-left { content: "Flottenangebot Kraftfahrt"; font-family: Helvetica, Arial, sans-serif; font-size: 8pt; color: #666; } }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1d2733; }
+  h1 { font-size: 17pt; margin: 0 0 2mm 0; color: #0b3d63; }
+  h2 { font-size: 12pt; margin: 7mm 0 2mm 0; color: #0b3d63; border-bottom: 0.6pt solid #0b3d63; padding-bottom: 1mm; }
+  h3 { font-size: 10.5pt; margin: 5mm 0 2mm 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 1.2mm 1.6mm; text-align: left; vertical-align: top; }
+  .kopf td { padding: 0.6mm 2mm 0.6mm 0; }
+  .kopf td.l { color: #555; width: 45mm; }
+  .raster th { background: #e8eef4; font-weight: bold; border-bottom: 0.6pt solid #9fb3c8; }
+  .raster td { border-bottom: 0.3pt solid #d5dde6; }
+  .r { text-align: right; white-space: nowrap; }
+  .summe td { font-weight: bold; border-top: 0.8pt solid #1d2733; border-bottom: none; }
+  .klein { font-size: 8pt; color: #555; }
+  .hinweis { margin-top: 5mm; font-size: 8.5pt; color: #333; }
+  .seitenumbruch { page-break-before: always; }
+  .marke { color: #0b3d63; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>Flottenangebot Kraftfahrt</h1>
+  <div class="klein" th:text="'Erstellt am ' + ${fmt.datum(datum)} + ' · Bindefrist bis ' + ${fmt.datum(bindefrist)}">Datum</div>
+
+  <h2>Eckdaten</h2>
+  <table class="kopf">
+    <tr><td class="l">Flotte</td><td th:text="${anfrage.flottenname}">Flotte</td></tr>
+    <tr><td class="l">Rahmenvertrag</td><td th:text="${anfrage.rahmenpolice}">40-</td></tr>
+    <tr th:if="${vermittler != null}"><td class="l">Vermittler</td>
+        <td th:text="${vermittler.vermittlerNr} + ' · ' + ${vermittler.name}">Vermittler</td></tr>
+    <tr><td class="l">Versicherungsbeginn</td><td th:text="${fmt.datum(anfrage.versicherungsbeginn)}">01.01.</td></tr>
+    <tr th:if="${anfrage.branche != null}"><td class="l">Branche</td><td th:text="${anfrage.branche}">Branche</td></tr>
+    <tr><td class="l">Tarif</td><td th:text="${teile[0].angebot().tarifversion}">FT</td></tr>
+  </table>
+
+  <h2>Übersicht der Angebote</h2>
+  <table class="raster">
+    <thead>
+      <tr>
+        <th>Jahresbeitrag</th>
+        <th class="r" th:each="t : ${teile}" th:text="${t.angebot().bezeichnung}">Angebot</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Anzahl Fahrzeuge</td><td class="r" th:each="t : ${teile}" th:text="${t.angebot().anzahlFahrzeuge}">0</td></tr>
+      <tr><td>Kfz-Haftpflicht (KH)</td><td class="r" th:each="t : ${teile}" th:text="${fmt.euro(t.ergebnis().summen().kh())}">0</td></tr>
+      <tr><td>Kasko</td><td class="r" th:each="t : ${teile}" th:text="${fmt.euro(t.ergebnis().summen().kasko())}">0</td></tr>
+      <tr><td>Schutzbrief</td><td class="r" th:each="t : ${teile}" th:text="${fmt.euro(t.ergebnis().summen().schutzbrief())}">0</td></tr>
+      <tr><td>Gesamt netto</td><td class="r" th:each="t : ${teile}" th:text="${fmt.euro(t.ergebnis().summen().gesamt())}">0</td></tr>
+      <tr><td>Gesamt netto mit Saisonkennzeichen</td><td class="r" th:each="t : ${teile}" th:text="${fmt.euro(t.ergebnis().summen().saison())}">0</td></tr>
+      <tr class="summe"><td>Gesamt inkl. 19 % Versicherungsteuer</td><td class="r" th:each="t : ${teile}" th:text="${fmt.euro(t.ergebnis().summen().bruttoSaison())}">0</td></tr>
+      <tr><td class="klein">Nachlass / Zuschlag</td>
+          <td class="r klein" th:each="t : ${teile}"
+              th:text="${fmt.prozent(t.angebot().nachlass) != '' ? 'Nachlass ' + fmt.prozent(t.angebot().nachlass) : (fmt.prozent(t.angebot().zuschlag) != '' ? 'Zuschlag ' + fmt.prozent(t.angebot().zuschlag) : '–')}">–</td></tr>
+    </tbody>
+  </table>
+  <p class="hinweis">Alle Beiträge sind Jahresbeiträge in Euro. Die Beiträge je Fahrzeug finden Sie auf den folgenden Seiten.
+     Es gilt eine Preisgarantie innerhalb der Bindefrist für den angefragten Versicherungsbeginn.
+     Eine positive Bonität wird vorausgesetzt.</p>
+  <p class="hinweis" th:if="${anfrage.bemerkungOeffentlich != null}" th:text="${anfrage.bemerkungOeffentlich}">Bemerkung</p>
+
+  <div th:each="t : ${teile}" class="seitenumbruch">
+    <h2><span th:text="${t.angebot().bezeichnung}">Angebot</span>: Beiträge je Fahrzeug</h2>
+    <table class="raster">
+      <thead>
+        <tr>
+          <th class="r">Anz.</th><th>WKZ</th><th>Kennz.</th><th class="r">kW / Wert</th>
+          <th class="r">SB KH</th><th class="r">SB VK</th><th class="r">SB TK</th><th>Bausteine</th>
+          <th class="r">KH</th><th class="r">Kasko</th><th class="r">Schutzbr.</th><th class="r">Gesamt</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="f : ${t.fahrzeuge()}">
+          <td class="r" th:text="${fmt.text(f.eingabe().get(0))}">1</td>
+          <td th:text="${fmt.text(f.eingabe().get(3))}">112</td>
+          <td th:text="${fmt.text(f.eingabe().get(2))}"></td>
+          <td class="r" th:text="${fmt.text(f.eingabe().get(8))}"></td>
+          <td class="r" th:text="${fmt.text(f.eingabe().get(10))}"></td>
+          <td class="r" th:text="${fmt.text(f.eingabe().get(11))}"></td>
+          <td class="r" th:text="${fmt.text(f.eingabe().get(12))}"></td>
+          <td th:text="${(fmt.ja(f.eingabe().get(13)) ? 'SBr ' : '') + (fmt.ja(f.eingabe().get(14)) ? 'FS ' : '') + (fmt.ja(f.eingabe().get(15)) ? 'GAP' : '')}"></td>
+          <td class="r" th:text="${fmt.euro(f.beitragKH())}"></td>
+          <td class="r" th:text="${fmt.euro(f.beitragKasko())}"></td>
+          <td class="r" th:text="${fmt.euro(f.schutzbrief())}"></td>
+          <td class="r" th:text="${fmt.euro(f.gesamt())}"></td>
+        </tr>
+        <tr class="summe">
+          <td class="r" th:text="${t.angebot().anzahlFahrzeuge}">0</td><td colspan="7">Summe Flotte (netto)</td>
+          <td class="r" th:text="${fmt.euro(t.ergebnis().summen().kh())}"></td>
+          <td class="r" th:text="${fmt.euro(t.ergebnis().summen().kasko())}"></td>
+          <td class="r" th:text="${fmt.euro(t.ergebnis().summen().schutzbrief())}"></td>
+          <td class="r" th:text="${fmt.euro(t.ergebnis().summen().gesamt())}"></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="klein">Beiträge je Fahrzeug (bei Anzahl &gt; 1 je einzelnes Fahrzeug), Summen über alle Fahrzeuge, jeweils ohne Versicherungsteuer.
+       SB = Selbstbehalt in Euro (VK = Vollkasko, TK = Teilkasko). SBr = Schutzbrief, FS = Fahrerschutz.
+       Angebotsstempel: <span th:text="${t.ergebnis().stempel()}"></span></p>
+  </div>
+</body>
+</html>

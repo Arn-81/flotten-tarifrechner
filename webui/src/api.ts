@@ -1,6 +1,12 @@
-import type { Bestaetigungen, Ergebnis, Flottenanfrage, Katalog, Rolle } from "./types";
+import type { Bestaetigungen, Ergebnis, Flottenanfrage, Katalog, Rolle, Typklasse } from "./types";
 
-async function json<T>(antwort: Response): Promise<T> {
+/** CSRF-Token der Gesamtanwendung (Cookie XSRF-TOKEN); im eigenständigen Rechner nicht vorhanden. */
+export function xsrfKopf(): Record<string, string> {
+  const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+  return m ? { "X-XSRF-TOKEN": decodeURIComponent(m[1]) } : {};
+}
+
+export async function json<T>(antwort: Response): Promise<T> {
   if (!antwort.ok) {
     let text = `${antwort.status} ${antwort.statusText}`;
     try {
@@ -37,8 +43,14 @@ export async function berechne(
   return json(
     await fetch(`/api/tarifversionen/${encodeURIComponent(version)}/berechnungen`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...xsrfKopf() },
       body: JSON.stringify({ anfrage, rolle, benutzerId, bestaetigungen, stichtag }),
     }),
   );
+}
+
+export async function sucheTypklassen(version: string, hsn: string, tsn?: string): Promise<Typklasse[]> {
+  const q = new URLSearchParams({ hsn });
+  if (tsn) q.set("tsn", tsn);
+  return json(await fetch(`/api/tarifversionen/${encodeURIComponent(version)}/typklassen?${q}`));
 }

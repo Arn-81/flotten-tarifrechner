@@ -1,0 +1,113 @@
+/* Gesamtanwendung: Rahmen, Listen, Karten, Formulare */
+.app-kopf { display: flex; align-items: center; gap: 0.2rem; padding: 0.45rem 1.5rem; background: #1f2933; color: #e5e9ef; flex-wrap: wrap; }
+.app-kopf a.marke { display: inline-flex; align-items: center; gap: 0.6rem; margin-right: 1rem; padding: 0.2rem 0.4rem 0.2rem 0; color: #fff; font-weight: 700; letter-spacing: 0.04em; }
+.app-kopf a.marke:hover { background: none; }
+.app-kopf a.marke img { height: 22px; width: auto; display: block; }
+.app-kopf a.marke span { padding-left: 0.6rem; border-left: 1px solid rgba(255, 255, 255, 0.35); font-weight: 600; }
+.anmeldung img.logo { width: 100%; max-width: 260px; height: auto; display: block; margin-bottom: 0.8rem; }
+.app-kopf a { color: #c9d1db; text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 6px; }
+.app-kopf a.aktiv, .app-kopf a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.app-kopf .luecke { flex: 1; }
+.app-kopf .wer { font-size: 0.85rem; margin: 0 0.6rem; color: #c9d1db; }
+.app-kopf .modus { font-size: 0.78rem; background: #f6d77a; color: #3d2f00; padding: 0.15rem 0.5rem; border-radius: 10px; }
+.app-kopf button { padding: 0.25rem 0.6rem; }
+main.seite { max-width: 1400px; }
+.seitenkopf { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.8rem; flex-wrap: wrap; }
+.seitenkopf h2 { margin: 0; font-size: 1.2rem; }
+.seitenkopf .luecke { flex: 1; }
+.leise { color: var(--leise); font-weight: normal; }
+.klein { font-size: 0.82rem; }
+.gruen { color: #1d6b38; }
+.rot { color: #9b1c1c; }
+.karte { background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.8rem 1rem; margin-bottom: 1rem; }
+.karte h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.karte-kopf { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.spalten { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 1rem; }
+.spalten > .karte { margin-bottom: 1rem; }
+@media (max-width: 1000px) { .spalten { grid-template-columns: 1fr; } }
+.eraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem 1rem; }
+.efeld { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; color: var(--leise); }
+.efeld.breit { grid-column: span 2; }
+.efeld.voll { grid-column: 1 / -1; }
+.efeld input, .efeld select, .efeld textarea { font-size: 14px; color: var(--text); width: 100%; }
+.efeld input[readonly], .efeld textarea[readonly], .efeld select:disabled { background: #f7f8fa; border-color: #e3e7ec; color: var(--text); }
+.efeld input[type="checkbox"] { width: auto; align-self: flex-start; margin-top: 0.4rem; }
+.efeld textarea { font: inherit; min-height: 3.2rem; padding: 0.3rem 0.4rem; border: 1px solid var(--rand); border-radius: 4px; }
+.pflicht { color: var(--akzent); }
+.haken { display: block; color: var(--text); font-size: 0.9rem; margin: 0.2rem 0; }
+table.liste { width: 100%; }
+table.liste td, table.liste th { border: none; border-bottom: 1px solid #edf0f3; padding: 0.4rem 0.5rem; }
+table.liste th.r { text-align: right; }
+table.liste tr.klickbar { cursor: pointer; }
+table.liste tr.klickbar:hover td { background: #f7f9fb; }
+table.liste tr.verworfen td { color: #a0a8b3; text-decoration: line-through; }
+table.liste td.leer { color: var(--leise); text-align: center; padding: 1.5rem; }
+td.aktionen { white-space: nowrap; text-align: right; }
+td.aktionen button { margin-left: 0.3rem; padding: 0.2rem 0.5rem; font-size: 0.85rem; }
+.status { display: inline-block; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: 10px; background: #eef0f3; white-space: nowrap; }
+.status.z-wir { background: #e3edf9; color: #1c4f8a; }
+.status.z-warten { background: #fff4d6; color: #7a5600; }
+.status.z-gewonnen { background: #e3f4e8; color: #1d6b38; }
+.status.z-verloren { background: #f3e5e5; color: #8a2a2a; }
+.status.z-neutral { background: #eef0f3; color: #4b5563; }
+.status .seit { opacity: 0.8; }
+.marke-klein { font-size: 0.72rem; background: var(--akzent-hell); color: var(--akzent); padding: 0.05rem 0.45rem; border-radius: 8px; margin-left: 0.3rem; }
+.statusknoepfe { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.5rem 0 0.8rem; }
+.statusknoepfe button { text-align: left; }
+.karte.schmal input { width: 100%; }
+ol.historie { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--rand); }
+ol.historie li { padding: 0.2rem 0 0.5rem 0.7rem; }
+ul.dokumente { margin: 0; padding-left: 1.1rem; }
+ul.dokumente li { margin: 0.3rem 0; }
+.knoepfe.links { justify-content: flex-start; align-items: center; }
+.hinweis ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+.hinweis.angebotszeile { background: #fff; border: 1px solid var(--rand); }
+.dialog.breit { max-width: 900px; width: 92vw; max-height: 92vh; overflow: auto; }
+.mailvorschau { border: 1px solid var(--rand); border-radius: 6px; padding: 0.4rem 1rem; margin-top: 0.8rem; max-height: 40vh; overflow: auto; background: #fcfcfd; }
+table.kopfdaten { margin: 0.6rem 0; width: 100%; }
+table.kopfdaten th { width: 7rem; background: none; border: none; vertical-align: top; }
+table.kopfdaten td { border: none; }
+.reiter { display: flex; gap: 0.2rem; }
+.reiter button.aktiv { background: var(--akzent-hell); color: var(--akzent); border-color: var(--akzent-hell); font-weight: 600; }
+.anmeldung { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.anmeldung form { background: #fff; border: 1px solid var(--rand); border-radius: 10px; padding: 2rem; width: 340px; display: flex; flex-direction: column; gap: 0.8rem; }
+.anmeldung label { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; color: var(--leise); }
+.anmeldung .hinweis { margin: 0; }
+span.fest { color: var(--text); font-size: 14px; padding: 0.35rem 0; }
+.efeld small { font-size: 0.78rem; }
+.warn-text { color: #9a5b00; }
+.ok-text { color: #1f7a3a; }
+
+/* Status: Phasenleiste, nächster Schritt, Filter */
+ol.phasen { list-style: none; display: flex; gap: 0; margin: 0 0 1rem; padding: 0; background: #fff; border: 1px solid var(--rand); border-radius: 8px; overflow: hidden; }
+ol.phasen li { flex: 1; display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.9rem; color: var(--leise); position: relative; }
+ol.phasen li + li { border-left: 1px solid var(--rand); }
+ol.phasen .punkt { display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #eef0f3; font-size: 0.8rem; font-weight: 600; }
+ol.phasen li.erledigt { color: var(--text); }
+ol.phasen li.erledigt .punkt { background: #d5e8db; color: #1d6b38; }
+ol.phasen li.aktiv { font-weight: 600; color: var(--text); }
+ol.phasen li.aktiv.z-wir { background: #e3edf9; }
+ol.phasen li.aktiv.z-warten { background: #fff4d6; }
+ol.phasen li.aktiv.z-gewonnen { background: #e3f4e8; }
+ol.phasen li.aktiv.z-verloren { background: #f3e5e5; }
+ol.phasen li.aktiv.z-neutral { background: #eef0f3; }
+ol.phasen li.aktiv .punkt { background: #fff; }
+.naechster { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.3rem 0 0.8rem; }
+.wechsel { display: flex; flex-direction: column; gap: 0.15rem; }
+.wechsel button { text-align: left; width: 100%; }
+details.weitere { margin: 0.6rem 0; }
+details.weitere summary { cursor: pointer; color: var(--leise); font-size: 0.88rem; margin-bottom: 0.4rem; }
+details.weitere .wechsel { margin-bottom: 0.35rem; }
+h4.verlauf-titel { margin: 1rem 0 0.4rem; font-size: 0.9rem; }
+ol.historie .status { font-size: 0.78rem; }
+.filterleiste { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0 0 0.6rem; }
+.filterleiste .luecke { flex: 1; }
+button.chip { border-radius: 999px; padding: 0.2rem 0.75rem; font-size: 0.88rem; }
+button.chip.aktiv { background: var(--akzent-hell, #f8e7ea); border-color: var(--akzent, #a3122a); color: var(--akzent, #a3122a); font-weight: 600; }
+button.chip .anzahl { color: var(--leise); font-weight: 400; margin-left: 0.2rem; }
+.legende-status { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.legende-status .status { font-size: 0.72rem; }
+.version { font-size: 0.82rem; }
+.version.v-versendet { color: #1d6b38; }
+.version.v-verworfen { color: var(--leise); text-decoration: line-through; }
+ol.phasen li.uebersprungen { color: #aab2bd; }

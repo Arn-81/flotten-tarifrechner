@@ -1,0 +1,93 @@
+# Gesamtanwendung „Flotte“. Standard: lokaler Betrieb ohne Installation (H2-Datei unter ./daten,
+# Mails als .eml-Dateien unter ./daten/postausgang). Profil „postgres“: PostgreSQL + Mailpit (docker-compose.yml).
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 8h
+
+spring:
+  application:
+    name: flotte
+  datasource:
+    url: jdbc:h2:file:./daten/flotte;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=TRUE
+    username: flotte
+    password: flotte
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none   # Schema kommt aus Flyway (db/migration)
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+
+tarifrechner:
+  tarifversionen:
+    - FT2026-V01
+  # Rollen im Tarifrechner (TAR-19). In der Gesamtanwendung hat jeder Benutzer genau eine davon (Tarifrolle).
+  rollen:
+    vertrieb:
+      bezeichnung: Vertrieb / Agentur (Normal-Fassung)
+    underwriter:
+      bezeichnung: Underwriter
+      underwriter: true
+    underwriter-eng:
+      bezeichnung: Underwriter (eng), mit Migrationsnachlass
+      underwriter: true
+      underwriter-eng: true
+    backoffice:
+      bezeichnung: KB-Backoffice (erweiterte Version)
+      underwriter: true
+      erweiterte-version: true
+    supervisor:
+      bezeichnung: Supervisor
+      underwriter: true
+      underwriter-eng: true
+      erweiterte-version: true
+      supervisor: true
+
+flotte:
+  start:
+    admin-kennung: admin
+    admin-passwort: ${FLOTTE_ADMIN_PASSWORT:}   # leer = zufaellig, steht beim ersten Start im Log
+    demo-daten: true
+  regeln:
+    mindestanzahl-fahrzeuge: 10
+  mail:
+    modus: DATEI            # DATEI | TEST | ECHT  (ECHT erst nach Freigabe)
+    absender: flottenangebote@flotte.test
+    testpostfach: testpostfach@flotte.test
+    cc:                     # zentrales Import-Postfach (ANG-05)
+    bcc:                    # Archiv-Postfach (ANG-05)
+    postausgang: ./daten/postausgang
+  angebot:
+    bindefrist-tage: 30
+    anlagen: ./daten/anlagen
+    # ANG-01 bis ANG-03. Die PDFs liegen im Anlagen-Verzeichnis (nicht im Repository).
+    anlagenregeln:
+      - datei: Leistungsübersicht.pdf
+      - datei: Besondere Bedingungen und Risikobeschreibungen.pdf
+      - datei: Handzettel Flotte.pdf
+        vertriebsweg: MAKLER
+      - datei: Sepa-Lastschriftmandat.pdf
+        zahlungsart: Lastschrift
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${FLOTTE_DB_HOST:localhost}:${FLOTTE_DB_PORT:5432}/${FLOTTE_DB_NAME:flotte}
+    username: ${FLOTTE_DB_USER:flotte}
+    password: ${FLOTTE_DB_PASSWORT:flotte}
+  mail:
+    host: ${FLOTTE_SMTP_HOST:localhost}
+    port: ${FLOTTE_SMTP_PORT:1025}
+flotte:
+  start:
+    demo-daten: false
+  mail:
+    modus: TEST

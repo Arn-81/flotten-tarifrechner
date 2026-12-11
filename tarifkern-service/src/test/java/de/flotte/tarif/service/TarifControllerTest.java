@@ -42,6 +42,19 @@ class TarifControllerTest {
         assertEquals(404, get("/api/tarifversionen/GIBTSNICHT/katalog").statusCode());
     }
 
+    @Test
+    void eingabehilfen() throws Exception {
+        // Segmente in Klartext aus dem Blatt „Segmente“
+        String k = get("/api/tarifversionen/FT2026-V01/katalog").body();
+        assertTrue(k.contains("{\"kuerzel\":\"W-Lkw\",\"wkz\":\"351\",\"bezeichnung\":\"Lkw im Werkverkehr\"}"), k);
+        assertTrue(k.contains("\"wkz\":\"720-3\""), k);
+        // Typklassenverzeichnis: HSN 7656 / TSN AAV wie im Golden Master f01
+        HttpResponse<String> t = get("/api/tarifversionen/FT2026-V01/typklassen?hsn=7656&tsn=AAV");
+        assertEquals(200, t.statusCode(), t.body());
+        assertTrue(t.body().startsWith("[{\"hsn\":\"7656\",\"tsn\":\"AAV\",\"kw\":373"), t.body());
+        assertEquals("[]", get("/api/tarifversionen/FT2026-V01/typklassen?hsn=99999").body());
+    }
+
     static final String F01 = """
             {"rolle":"vertrieb","benutzerId":"TEST01","stichtag":"2026-12-07",
              "bestaetigungen":{"rahmenpoliceAbweichungUebernehmen":%s,"plausibilitaetsHinweiseBestaetigen":true,

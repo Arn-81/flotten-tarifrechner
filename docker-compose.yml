@@ -1,0 +1,16 @@
+# Zielumgebung zum Ausprobieren: PostgreSQL + Mailpit (Test-Postfach, Web-Oberflaeche http://localhost:8025).
+# Start: docker compose up -d   dann: java -jar flotte-app/target/flotte-app-0.1.0-SNAPSHOT.jar --spring.profiles.active=postgres
+services:
+  datenbank:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: flotte
+      POSTGRES_USER: flotte
+      POSTGRES_PASSWORD: flotte
+    ports: ["5432:5432"]
+    volumes: ["flotte-db:/var/lib/postgresql/data"]
+  mailpit:
+    image: axllent/mailpit
+    ports: ["1025:1025", "8025:8025"]
+volumes:
+  flotte-db:
