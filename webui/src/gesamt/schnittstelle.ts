@@ -10,7 +10,14 @@ export class AppFehler extends Error {
 async function antwort<T>(r: Response): Promise<T> {
   if (r.status === 204) return undefined as T;
   if (!r.ok) {
-    let text = `${r.status} ${r.statusText}`;
+    const standard: Record<number, string> = {
+      400: "Die Eingabe wurde nicht angenommen. Bitte die Angaben prüfen.",
+      403: "Dafür fehlt die Berechtigung.",
+      404: "Nicht gefunden – der Datensatz existiert nicht (mehr).",
+      409: "Der Datensatz wurde inzwischen geändert. Bitte neu laden.",
+      500: "Interner Fehler auf dem Server. Bitte später erneut versuchen.",
+    };
+    let text = standard[r.status] ?? `Fehler ${r.status} ${r.statusText}`.trim();
     let meldungen: string[] = [];
     try {
       const f = await r.json();

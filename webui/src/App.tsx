@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { berechne, ladeKatalog, ladeRollen, ladeTarifversionen } from "./api";
 import { beispiel } from "./beispiel";
 import { euro, isoDatum, prozentZeigen, zahlLesen, zahlZeigen } from "./format";
+import { ZahlFeld } from "./eingaben";
+import FahrzeugListe from "./FahrzeugListe";
+import { bezeichnungOhneNummer, schrittVonGruppe, sichtbar, wichtig, type Schritt } from "./gesamtregeln";
 import type {
   Befund,
   Bestaetigungen,
@@ -16,7 +19,6 @@ import type {
   Rolle,
 } from "./types";
 
-type Schritt = "gesamt" | "struktur" | "fahrzeuge" | "ergebnis";
 
 const KEINE_BESTAETIGUNG: Bestaetigungen = {
   rahmenpoliceAbweichungUebernehmen: false,
@@ -103,7 +105,7 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
   const [strukturArt, setStrukturArt] = useState<"durchschnitt" | "jahre">("durchschnitt");
   const [bestaetigungen, setBestaetigungen] = useState<Bestaetigungen>(KEINE_BESTAETIGUNG);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
-  const [schritt, setSchritt] = useState<Schritt>("gesamt");
+  const [schritt, setSchritt] = useState<Schritt>("kunde");
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [dialogOffen, setDialogOffen] = useState(false);
@@ -137,8 +139,8 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
     setBestaetigungen(KEINE_BESTAETIGUNG); // wie im Original: nach Änderungen wird erneut nachgefragt
   }
 
-  function setzeFeld(name: string, wert: string | number | null) {
-    geaendert({ ...anfrage, gesamtFlotte: { ...anfrage.gesamtFlotte, [name]: wert } });
+  function setzeFelder(teil: Record<string, string | number | null>) {
+    geaendert({ ...anfrage, gesamtFlotte: { ...anfrage.gesamtFlotte, ...teil } });
   }
 
   async function rechnen(best: Bestaetigungen = bestaetigungen) {
@@ -164,9 +166,11 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
       const dialog = ["VOLUMENKONTROLLE", "PLAUSIBILITAET_VERNEINT", "RAHMENPOLICE_AENDERN"].includes(e.status);
       setDialogOffen(dialog);
       if (e.status === "FERTIG") setSchritt("ergebnis");
-      else if (e.status === "GESAMTFLOTTE_UNVOLLSTAENDIG") setSchritt("gesamt");
-      else if (e.status === "BESTANDSSTRUKTUR_FEHLT") setSchritt("struktur");
-      else if (!dialog) setSchritt("fahrzeuge");
+      else if (!dialog) {
+        // zum ersten Schritt mit markierten Feldern springen
+        const offen = SCHRITTE.find((x) => offeneFelder(e.befunde, katalog, x) > 0);
+        setSchritt(offen ?? (e.status === "BESTANDSSTRUKTUR_FEHLT" ? "schaden" : e.status === "GESAMTFLOTTE_UNVOLLSTAENDIG" ? "kunde" : "fahrzeuge"));
+      }
     } catch (e) {
       setFehler(e instanceof Error ? e.message : String(e));
     } finally {
@@ -249,12 +253,15 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
       </header>
 
       <nav>
-        <button className={schritt === "gesamt" ? "aktiv" : ""} onClick={() => setSchritt("gesamt")}>1. Gesamt-Flotte</button>
-        <button className={schritt === "struktur" ? "aktiv" : ""} onClick={() => setSchritt("struktur")} disabled={!strukturNoetig && !aktiveRolle?.underwriterEng}>
-          2. Bestands-Struktur{aktiveRolle?.underwriterEng ? " & Migration" : ""}
-        </button>
-        <button className={schritt === "fahrzeuge" ? "aktiv" : ""} onClick={() => setSchritt("fahrzeuge")}>3. Fahrzeuge</button>
-        <button className={schritt === "ergebnis" ? "aktiv" : ""} onClick={() => setSchritt("ergebnis")} disabled={ergebnis?.status !== "FERTIG"}>4. Ergebnis</button>
+        {SCHRITTE.map((x, n) => {
+          const offen = offeneFelder(ergebnis?.befunde, katalog, x);
+          return (
+            <button key={x} className={schritt === x ? "aktiv" : ""} onClick={() => setSchritt(x)} disabled={x === "ergebnis" && ergebnis?.status !== "FERTIG"}>
+              {n + 1}. {SCHRITT_TEXT[x]}
+              {offen > 0 && <span className="zaehler" title="Felder prüfen">{offen}</span>}
+            </button>
+          );
+        })}
         <span className="luecke" />
         <button className="haupt" onClick={() => rechnen(KEINE_BESTAETIGUNG)} disabled={laeuft}>
           {laeuft ? "Rechne …" : "Prüfen & rechnen"}
@@ -271,31 +278,54 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
       )}
 
       <main>
-        {schritt === "gesamt" && (
-          <GesamtFormular felder={katalog.felder} werte={anfrage.gesamtFlotte} farben={farbKarte(ergebnis?.befunde, "Gesamt-Flotte")} onChange={setzeFeld} />
+        {schritt === "kunde" && (
+          <>
+            {einbettung && <AusDerAnfrage werte={anfrage.gesamtFlotte} />}
+            <GesamtFormular schritt="kunde" felder={katalog.felder} werte={anfrage.gesamtFlotte} eingebettet={!!einbettung}
+              farben={farbKarte(ergebnis?.befunde, "Gesamt-Flotte")} onChange={setzeFelder} />
+          </>
         )}
-        {schritt === "struktur" && (
-          <StrukturFormular
-            katalog={katalog}
-            anfrage={anfrage}
-            strukturNoetig={strukturNoetig}
-            art={strukturArt}
-            setArt={setStrukturArt}
-            jahre={jahre}
-            migration={!!aktiveRolle?.underwriterEng}
-            befunde={ergebnis?.befunde}
-            onChange={geaendert}
-          />
+        {schritt === "schaden" && (
+          <>
+            <GesamtFormular schritt="schaden" felder={katalog.felder} werte={anfrage.gesamtFlotte} eingebettet={!!einbettung}
+              farben={farbKarte(ergebnis?.befunde, "Gesamt-Flotte")} onChange={setzeFelder} />
+            {(strukturNoetig || aktiveRolle?.underwriterEng) && (
+              <StrukturFormular
+                katalog={katalog}
+                anfrage={anfrage}
+                strukturNoetig={strukturNoetig}
+                art={strukturArt}
+                setArt={setStrukturArt}
+                jahre={jahre}
+                migration={!!aktiveRolle?.underwriterEng}
+                befunde={ergebnis?.befunde}
+                onChange={geaendert}
+              />
+            )}
+          </>
         )}
         {schritt === "fahrzeuge" && (
-          <FahrzeugTabelle
-            spalten={katalog.fahrzeugSpalten}
+          <FahrzeugListe
+            version={version}
+            segmente={katalog.fahrzeugSegmente ?? []}
             fahrzeuge={anfrage.fahrzeuge}
             farben={farbKarte(ergebnis?.befunde, "Flotte")}
             ergebnis={ergebnis}
             nachlassSpalte={!!aktiveRolle?.erweiterteVersion || !!aktiveRolle?.supervisor}
+            grossflotte={(anfrage.gesamtFlotte.flottengroesse ?? katalog.felder.find((f) => f.name === "flottengroesse")?.vorgabe) === "Groß"}
             onChange={(f) => geaendert({ ...anfrage, fahrzeuge: f })}
           />
+        )}
+        {schritt !== "ergebnis" && (
+          <div className="weiter">
+            {SCHRITTE.indexOf(schritt) > 0 && <button onClick={() => setSchritt(SCHRITTE[SCHRITTE.indexOf(schritt) - 1])}>← Zurück</button>}
+            <span className="luecke" />
+            {schritt !== "fahrzeuge" ? (
+              <button className="haupt" onClick={() => setSchritt(SCHRITTE[SCHRITTE.indexOf(schritt) + 1])}>Weiter: {SCHRITT_TEXT[SCHRITTE[SCHRITTE.indexOf(schritt) + 1]]} →</button>
+            ) : (
+              <button className="haupt" onClick={() => rechnen(KEINE_BESTAETIGUNG)} disabled={laeuft}>{laeuft ? "Rechne …" : "Prüfen & rechnen"}</button>
+            )}
+          </div>
         )}
         {schritt === "ergebnis" && ergebnis?.status === "FERTIG" && <ErgebnisAnsicht e={ergebnis} />}
 
@@ -336,30 +366,102 @@ function FarbLegende() {
   );
 }
 
+const SCHRITTE: Schritt[] = ["kunde", "schaden", "fahrzeuge", "ergebnis"];
+const SCHRITT_TEXT: Record<Schritt, string> = {
+  kunde: "Kunde & Konditionen",
+  schaden: "Schadenverlauf",
+  fahrzeuge: "Fahrzeuge",
+  ergebnis: "Ergebnis",
+};
+
+/** Anzahl markierter Eingaben (ergänzen, widersprüchlich) je Schritt. */
+function offeneFelder(befunde: Befund[] | undefined, katalog: Katalog, schritt: Schritt): number {
+  if (!befunde) return 0;
+  return befunde.filter((b) => {
+    if (!wichtig(b.farbe)) return false;
+    if (b.bereich === "Gesamt-Flotte") {
+      const f = katalog.felder.find((x) => x.zelle === b.feld);
+      return !!f && schrittVonGruppe(f.gruppe) === schritt;
+    }
+    if (b.bereich === "Tableau" || b.bereich === "Tableaus" || b.bereich === "Migration") return schritt === "schaden";
+    if (b.bereich === "Flotte") return schritt === "fahrzeuge";
+    return false;
+  }).length;
+}
+
+/** Daten, die in der Gesamtanwendung aus der Anfrage kommen und hier nicht erneut erfasst werden. */
+function AusDerAnfrage({ werte }: { werte: Record<string, string | number | null> }) {
+  const zeile = (titel: string, w: unknown) => (w === null || w === undefined || w === "" ? null : <span><b>{titel}:</b> {typeof w === "number" ? isoDatum(w) : String(w)}</span>);
+  return (
+    <div className="aus-anfrage">
+      <span className="klein leise">Aus der Anfrage übernommen (dort ändern):</span>
+      {zeile("Flotte", werte.flottenname)}
+      {zeile("Rahmenpolice", werte.rahmenpolice)}
+      {zeile("Vermittler", werte.vermittlerNr)}
+      {zeile("Versicherungsbeginn", werte.versicherungsbeginn)}
+      {zeile("Vorversicherer", werte.vorversicherer)}
+    </div>
+  );
+}
+
 function GesamtFormular(props: {
+  schritt: Schritt;
   felder: Feld[];
   werte: Record<string, string | number | null>;
+  eingebettet: boolean;
   farben: Map<string, Farbe>;
-  onChange: (name: string, wert: string | number | null) => void;
+  onChange: (teil: Record<string, string | number | null>) => void;
 }) {
   const gruppen = useMemo(() => {
     const g = new Map<string, Feld[]>();
-    props.felder.forEach((f) => g.set(f.gruppe, [...(g.get(f.gruppe) ?? []), f]));
+    props.felder.filter((f) => schrittVonGruppe(f.gruppe) === props.schritt).forEach((f) => g.set(f.gruppe, [...(g.get(f.gruppe) ?? []), f]));
     return [...g.entries()];
-  }, [props.felder]);
-  const sbManuell = props.werte.sbDarstellung === "manuell";
+  }, [props.felder, props.schritt]);
+  const vorgaben = useMemo(() => Object.fromEntries(props.felder.map((f) => [f.name, f.vorgabe])), [props.felder]);
+  const wert = (name: string) => props.werte[name] ?? (vorgaben[name] as string | number | null) ?? null;
+  const [summeAufwand, setSummeAufwand] = useState(props.werte.aufwandGesamt !== null && props.werte.aufwandGesamt !== undefined);
+  const [summeAnzahl, setSummeAnzahl] = useState(props.werte.anzahlGesamt !== null && props.werte.anzahlGesamt !== undefined);
+  const kontext = { eingebettet: props.eingebettet, summeAufwand, summeAnzahl };
   return (
     <div className="formular">
-      {gruppen.map(([gruppe, felder]) => (
-        <fieldset key={gruppe}>
-          <legend>{gruppe}</legend>
-          {felder
-            .filter((f) => !(f.gruppe.startsWith("3.") && f.name !== "sbDarstellung" && !sbManuell))
-            .map((f) => (
-              <FeldEingabe key={f.name} feld={f} wert={props.werte[f.name] ?? null} farbe={props.farben.get(f.zelle)} onChange={(v) => props.onChange(f.name, v)} />
+      {gruppen.map(([gruppe, felder]) => {
+        const sichtbare = felder.filter((f) => sichtbar(f.name, wert, kontext, props.farben.get(f.zelle)));
+        if (!sichtbare.length) return null;
+        return (
+          <fieldset key={gruppe}>
+            <legend>{gruppe.replace(/^\d+\.\s*/, "")}</legend>
+            {sichtbare.map((f) => (
+              <div key={f.name} className="feldblock">
+                {f.name === "aufwandKH" || f.name === "aufwandGesamt" ? (
+                  <Umschalter titel="Schadenaufwand bekannt" summe={summeAufwand} onChange={(x) => {
+                    setSummeAufwand(x);
+                    props.onChange(x ? { aufwandKH: null, aufwandKasko: null } : { aufwandGesamt: null });
+                  }} />
+                ) : null}
+                {f.name === "anzahlKH" || f.name === "anzahlGesamt" ? (
+                  <Umschalter titel="Schadenanzahl bekannt" summe={summeAnzahl} onChange={(x) => {
+                    setSummeAnzahl(x);
+                    props.onChange(x ? { anzahlKH: null, anzahlKasko: null } : { anzahlGesamt: null });
+                  }} />
+                ) : null}
+                <FeldEingabe feld={f} wert={props.werte[f.name] ?? null} farbe={props.farben.get(f.zelle)} onChange={(v) => props.onChange({ [f.name]: v })} />
+              </div>
             ))}
-        </fieldset>
-      ))}
+          </fieldset>
+        );
+      })}
+    </div>
+  );
+}
+
+function Umschalter(props: { titel: string; summe: boolean; onChange: (summe: boolean) => void }) {
+  return (
+    <div className="feld umschalter-zeile">
+      <label>{props.titel}</label>
+      <div className="umschalter">
+        <label><input type="radio" checked={!props.summe} onChange={() => props.onChange(false)} /> getrennt nach KH und Kasko</label>
+        <label><input type="radio" checked={props.summe} onChange={() => props.onChange(true)} /> nur als Summe</label>
+      </div>
     </div>
   );
 }
@@ -372,7 +474,7 @@ function FeldEingabe(props: { feld: Feld; wert: string | number | null; farbe?: 
   if (feld.typ === "AUSWAHL") {
     eingabe = (
       <select className={klasse} value={wert === null ? "" : String(wert)} onChange={(e) => props.onChange(e.target.value === "" ? null : e.target.value)}>
-        <option value="">{vorgabe ? `(Vorgabe: ${vorgabe})` : ""}</option>
+        <option value="">{vorgabe ? `${vorgabe} (Vorgabe)` : "– bitte wählen –"}</option>
         {feld.optionen.map((o) => (
           <option key={o} value={o}>{o}</option>
         ))}
@@ -383,41 +485,17 @@ function FeldEingabe(props: { feld: Feld; wert: string | number | null; farbe?: 
   } else if (feld.typ === "TEXT") {
     eingabe = <input className={klasse} value={wert === null ? "" : String(wert)} placeholder={vorgabe} onChange={(e) => props.onChange(e.target.value === "" ? null : e.target.value)} />;
   } else {
-    eingabe = <ZahlFeld className={klasse} wert={typeof wert === "number" ? wert : null} prozent={feld.typ === "PROZENT"} placeholder={vorgabe} onChange={props.onChange} />;
+    eingabe = <ZahlFeld className={klasse} wert={typeof wert === "number" ? wert : null} prozent={feld.typ === "PROZENT"} placeholder={vorgabe ? `Vorgabe ${feld.typ === "PROZENT" ? prozentZeigen(Number(vorgabe)) : vorgabe}` : ""} onChange={props.onChange} />;
   }
   return (
     <div className="feld">
-      <label title={`${feld.zelle}${feld.hinweis ? " – " + feld.hinweis : ""}`}>
-        {feld.bezeichnung}
+      <label title={`Excel-Zelle ${feld.zelle}`}>
+        {bezeichnungOhneNummer(feld.bezeichnung)}
         {feld.typ === "PROZENT" && " (%)"}
       </label>
       {eingabe}
       {feld.hinweis && <div className="feldhinweis">{feld.hinweis}</div>}
     </div>
-  );
-}
-
-/** Zahlenfeld mit deutschem Format; Prozentfelder werden in % angezeigt und als Dezimalbruch gespeichert. */
-function ZahlFeld(props: { wert: number | null; prozent?: boolean; className?: string; placeholder?: string; onChange: (v: number | null) => void }) {
-  const anzeige = (w: number | null) => (props.prozent ? prozentZeigen(w) : zahlZeigen(w));
-  const [text, setText] = useState(anzeige(props.wert));
-  useEffect(() => {
-    const aktuell = zahlLesen(text);
-    const intern = aktuell === null ? null : props.prozent ? aktuell / 100 : aktuell;
-    if (intern !== props.wert) setText(anzeige(props.wert));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.wert]);
-  return (
-    <input
-      className={`zahl ${props.className ?? ""}`}
-      value={text}
-      placeholder={props.placeholder}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = zahlLesen(e.target.value);
-        props.onChange(n === null ? null : props.prozent ? Math.round(n * 1e6) / 1e8 : n);
-      }}
-    />
   );
 }
 
@@ -526,89 +604,6 @@ function StrukturFormular(props: {
           </table>
         </fieldset>
       )}
-    </div>
-  );
-}
-
-function FahrzeugTabelle(props: {
-  spalten: FahrzeugSpalte[];
-  fahrzeuge: Fahrzeug[];
-  farben: Map<string, Farbe>;
-  ergebnis: Ergebnis | null;
-  nachlassSpalte: boolean;
-  onChange: (f: Fahrzeug[]) => void;
-}) {
-  const spalten = props.spalten.filter((s) => s.name !== "nachlass" || props.nachlassSpalte);
-  const fertig = props.ergebnis?.status === "FERTIG";
-  const setze = (i: number, name: keyof Fahrzeug, v: unknown) =>
-    props.onChange(props.fahrzeuge.map((f, k) => (k === i ? { ...f, [name]: v } : f)));
-  return (
-    <div className="tabelle-rahmen">
-      <table className="fahrzeuge">
-        <thead>
-          <tr>
-            <th />
-            {spalten.map((s) => (
-              <th key={s.name} title={`Spalte ${s.spalte}`}>{s.bezeichnung}</th>
-            ))}
-            {fertig && (
-              <>
-                <th>KH</th><th>Kasko</th><th>Schutzbrief</th><th>Gesamt</th><th>Saison</th>
-              </>
-            )}
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {props.fahrzeuge.map((f, i) => {
-            const zeile = 6 + i;
-            const r = fertig ? props.ergebnis?.fahrzeuge[i] : undefined;
-            return (
-              <tr key={i}>
-                <td className="nr">{i + 1}</td>
-                {spalten.map((s) => {
-                  const klasse = FARB_KLASSE[props.farben.get(`${s.spalte}${zeile}`) ?? "NORMAL"];
-                  const wert = f[s.name];
-                  if (s.typ === "AUSWAHL")
-                    return (
-                      <td key={s.name} className={`mitte ${klasse}`}>
-                        <input type="checkbox" checked={wert === true} onChange={(e) => setze(i, s.name, e.target.checked || null)} />
-                      </td>
-                    );
-                  if (s.typ === "TEXT")
-                    return (
-                      <td key={s.name} className={klasse}>
-                        <input className={klasse} value={(wert as string | null) ?? ""} size={s.name === "segment" ? 6 : 5} onChange={(e) => setze(i, s.name, e.target.value || null)} />
-                      </td>
-                    );
-                  return (
-                    <td key={s.name} className={klasse}>
-                      <ZahlFeld className={klasse} prozent={s.typ === "PROZENT"} wert={(wert as number | null) ?? null} onChange={(v) => setze(i, s.name, v)} />
-                    </td>
-                  );
-                })}
-                {fertig && (
-                  <>
-                    <td className="betrag">{euro(r?.beitragKH)}</td>
-                    <td className="betrag">{euro(r?.beitragKasko)}</td>
-                    <td className="betrag">{euro(r?.schutzbrief)}</td>
-                    <td className="betrag">{euro(r?.gesamt)}</td>
-                    <td className="betrag">{euro(r?.saison)}</td>
-                  </>
-                )}
-                <td>
-                  <button className="klein" title="Zeile entfernen" onClick={() => props.onChange(props.fahrzeuge.filter((_, k) => k !== i))}>✕</button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <button onClick={() => props.onChange([...props.fahrzeuge, { ...LEERES_FAHRZEUG }])}>+ Fahrzeuggruppe</button>
-      <p className="erklaerung">
-        Segment als WKZ (z. B. 112, 251, 361) oder Kürzel (PKW, M-PKW, TAXI, W-LFW, G-LFW, W-LKW, L-LKW, G-LKW …). SB leer lassen = Sparte nicht gewünscht.
-        Nach dem Rechnen steht die Liste so da, wie der Rechner sie zurückschreibt (sortiert, Kürzel in WKZ umgesetzt).
-      </p>
     </div>
   );
 }

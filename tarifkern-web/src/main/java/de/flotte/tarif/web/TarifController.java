@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,9 +38,11 @@ public class TarifController {
     private final TarifkernRegister register;
     private final TarifrechnerEigenschaften eigenschaften;
     private final BerechtigungsQuelle berechtigungen;
+    private final Eingabehilfen hilfen;
 
     public TarifController(TarifkernRegister register, TarifrechnerEigenschaften eigenschaften,
-                           ObjectProvider<BerechtigungsQuelle> berechtigungen) {
+                           ObjectProvider<BerechtigungsQuelle> berechtigungen, Eingabehilfen hilfen) {
+        this.hilfen = hilfen;
         this.register = register;
         this.eigenschaften = eigenschaften;
         this.berechtigungen = berechtigungen.getIfAvailable(() -> new KonfigurierteRollen(eigenschaften));
@@ -49,7 +52,8 @@ public class TarifController {
     }
 
     public record Katalog(String tarifversion, List<FeldKatalog.Feld> felder,
-                          List<FeldKatalog.FahrzeugSpalte> fahrzeugSpalten, List<Segment> risikosegmente) {
+                          List<FeldKatalog.FahrzeugSpalte> fahrzeugSpalten, List<Segment> risikosegmente,
+                          List<Eingabehilfen.FahrzeugSegment> fahrzeugSegmente) {
     }
 
     public record Segment(String name, String bezeichnung) {
@@ -79,7 +83,15 @@ public class TarifController {
         Tarifkern k = kern(id);
         return new Katalog(id, FeldKatalog.felder(k.tarifdaten()), FeldKatalog.FAHRZEUG_SPALTEN,
                 Arrays.stream(Flottenanfrage.Risikosegment.values())
-                        .map(s -> new Segment(s.name(), s.bezeichnung())).toList());
+                        .map(s -> new Segment(s.name(), s.bezeichnung())).toList(),
+                hilfen.segmente(k.tarifdaten()));
+    }
+
+    /** Suche im Typklassenverzeichnis Pkw nach HSN (und TSN-Anfang), als Eingabehilfe fuer Hersteller/Typ. */
+    @GetMapping("/tarifversionen/{id}/typklassen")
+    public List<Eingabehilfen.Typklasse> typklassen(@PathVariable String id, @RequestParam String hsn,
+                                                    @RequestParam(required = false) String tsn) {
+        return hilfen.typklassen(kern(id).tarifdaten(), hsn, tsn, 200);
     }
 
     @GetMapping("/rollen")

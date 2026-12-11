@@ -25,6 +25,25 @@ export interface Katalog {
   felder: Feld[];
   fahrzeugSpalten: FahrzeugSpalte[];
   risikosegmente: { name: string; bezeichnung: string }[];
+  fahrzeugSegmente: FahrzeugSegment[];
+}
+
+/** Segment aus dem Blatt „Segmente“ (Kürzel, WKZ, Klartext). */
+export interface FahrzeugSegment {
+  kuerzel: string;
+  wkz: string;
+  bezeichnung: string;
+}
+
+/** Zeile des Typklassenverzeichnisses Pkw. */
+export interface Typklasse {
+  hsn: string;
+  tsn: string;
+  kw: number | null;
+  hubraum: number | null;
+  klasseKH: number | null;
+  klasseKV: number | null;
+  klasseKT: number | null;
 }
 
 export interface Rolle {

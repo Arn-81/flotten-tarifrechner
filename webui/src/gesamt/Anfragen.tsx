@@ -6,12 +6,12 @@ import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
 import { gehe } from "./Shell";
 import type { AnfrageDaten, AnfrageDetail, AnfrageZeile, Sitzung, StatusInfo } from "./typen";
 
-export default function Anfragen({ sitzung }: { sitzung: Sitzung }) {
+export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung; neu?: boolean }) {
   const [zeilen, setZeilen] = useState<AnfrageZeile[] | null>(null);
   const [statuswerte, setStatuswerte] = useState<StatusInfo[]>([]);
   const [status, setStatus] = useState("");
   const [suche, setSuche] = useState("");
-  const [neu, setNeu] = useState<AnfrageDaten | null>(null);
+  const [neu, setNeu] = useState<AnfrageDaten | null>(neuStart && sitzung.rollen.includes("SACHBEARBEITUNG") ? { ...LEERE_ANFRAGE } : null);
   const [fehler, setFehler] = useState<{ text: string; meldungen: string[] } | null>(null);
   const schreiben = sitzung.rollen.includes("SACHBEARBEITUNG");
 

@@ -53,6 +53,19 @@ liegen nicht im Repository, sondern im Verzeichnis `flotte.angebot.anlagen` (Sta
 aus `ExcelMakro/Releases/1.0.6/Dateianhänge` dorthin kopieren. Das Beitragsblatt geht nur an den Außendienst (ANG-02),
 bei Maklern wird es nur abgelegt (ANG-01). CC/BCC (ANG-05) über `flotte.mail.cc` / `flotte.mail.bcc`.
 
+## Bedienung des Rechners
+
+Der Rechner führt in vier Schritten durch die Eingabe: Kunde & Konditionen, Schadenverlauf, Fahrzeuge, Ergebnis.
+Sichtbar sind nur die Felder, die nach den bisherigen Antworten gebraucht werden (z. B. Wachstumsrate nur bei
+gleicher Bestands-Struktur, Agenturdaten nur bei „ja“). Was der Rechner bemängelt, wird immer angezeigt, und die
+Schritte zeigen die Zahl der zu prüfenden Felder. In der Gesamtanwendung kommen Kopfdaten und Teil 5 aus der Anfrage.
+
+Fahrzeuge: Fahrzeugart als Auswahl im Klartext (Blatt „Segmente“), Gefahrgut/Verkehr, Selbstbehalte und Saison
+als Auswahl, HSN/TSN mit Nachschlagen im Typklassenverzeichnis (`GET /api/tarifversionen/{id}/typklassen`),
+Spalten, die für die Fahrzeugart nicht gelten, sind gesperrt. Fahrzeuglisten lassen sich als Excel (.xlsx, auch
+das Blatt „Flotte“ des alten Rechners) oder CSV hochladen; die Spalten werden über die Kopfzeile erkannt, eine
+Vorlage steht zum Download bereit. Die Prüfungen in der Oberfläche sind nur Führung, verbindlich prüft der Rechner.
+
 ## Betrieb
 
 * **Lokal, ohne Installation:** `java -jar flotte-app/target/flotte-app-0.1.0-SNAPSHOT.jar` → http://localhost:8080.

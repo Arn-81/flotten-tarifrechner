@@ -64,8 +64,8 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
     <div className="app">
       {kopf}
       <main className="seite">
-        {bereich === "anfragen" && !teile[1] && <Anfragen sitzung={sitzung} />}
-        {bereich === "anfragen" && teile[1] && <AnfrageDetailSeite key={teile[1]} id={Number(teile[1])} sitzung={sitzung} />}
+        {bereich === "anfragen" && (!teile[1] || teile[1] === "neu") && <Anfragen key={teile[1] ?? "liste"} sitzung={sitzung} neu={teile[1] === "neu"} />}
+        {bereich === "anfragen" && teile[1] && teile[1] !== "neu" && <AnfrageDetailSeite key={teile[1]} id={Number(teile[1])} sitzung={sitzung} />}
         {bereich === "stammdaten" && <Stammdaten sitzung={sitzung} />}
         {bereich === "benutzer" && darf("ADMIN") && <BenutzerSeite />}
       </main>

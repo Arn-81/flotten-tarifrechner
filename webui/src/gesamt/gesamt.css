@@ -70,3 +70,6 @@ table.kopfdaten td { border: none; }
 .anmeldung label { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; color: var(--leise); }
 .anmeldung .hinweis { margin: 0; }
 span.fest { color: var(--text); font-size: 14px; padding: 0.35rem 0; }
+.efeld small { font-size: 0.78rem; }
+.warn-text { color: #9a5b00; }
+.ok-text { color: #1f7a3a; }

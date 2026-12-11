@@ -252,11 +252,17 @@ public class AngebotDienst {
         }
         if (vorbelegen) {
             setzeWennLeer(g, "branche", a.getBranche());
+            if (a.getAnzahlFlottenrisiken() != null) {
+                // Flottengroesse nach dem Hinweis im Rechner: Mittel 10 bis 25, Gross ab 26 Fahrzeugen
+                setzeWennLeer(g, "flottengroesse", a.getAnzahlFlottenrisiken() >= 26 ? "Groß" : "Mittel");
+            }
             setzeWennLeer(g, "vorversicherer", a.getVorversicherer());
             setzeWennLeer(g, "versicherungsbeginn",
                     a.getVersicherungsbeginn() == null ? null : a.getVersicherungsbeginn().toString());
             setzeWennLeer(g, "eingangsdatum", a.getEingangsdatum() == null ? null : a.getEingangsdatum().toString());
-            setzeWennLeer(g, "zustaendigUserId", a.getZustaendig() == null ? null : a.getZustaendig().getKennung());
+            // Der Rechner erwartet eine sechsstellige User-ID; andere Kennungen nicht uebernehmen
+            String zustaendig = a.getZustaendig() == null ? null : a.getZustaendig().getKennung();
+            setzeWennLeer(g, "zustaendigUserId", zustaendig != null && zustaendig.matches("[A-Za-z0-9]{6}") ? zustaendig : null);
             setzeWennLeer(g, "status", AnfrageStatus.ANGEBOT_ABGEGEBEN.bezeichnung());
             setzeWennLeer(g, "bemerkungOeffentlich", a.getBemerkungOeffentlich());
             setzeWennLeer(g, "bemerkungIntern", a.getBemerkungIntern());
