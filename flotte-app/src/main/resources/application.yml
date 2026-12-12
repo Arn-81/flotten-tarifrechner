@@ -112,3 +112,24 @@ flotte:
     demo-daten: false
   mail:
     modus: TEST
+
+---
+# Datenmigration aus den Access-Datenbanken (Variante C, docs/migration.md). Immer in eine eigene Datenbank:
+# Standard ist eine eigene H2-Datei unter ./daten-migration; PostgreSQL über FLOTTE_MIGRATION_DB_URL.
+spring:
+  config:
+    activate:
+      on-profile: migration
+  datasource:
+    url: ${FLOTTE_MIGRATION_DB_URL:jdbc:h2:file:./daten-migration/flotte;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=TRUE}
+flotte:
+  start:
+    demo-daten: false
+  reporting:
+    demo-daten: false
+  migration:
+    modus: TEST                                   # TEST | GENERALPROBE | PRODUKTION (nur Kennzeichnung)
+    anonymisieren: false
+    schluessel: ${FLOTTE_MIGRATION_SCHLUESSEL:}   # Pflicht bei anonymisieren=true, mind. 12 Zeichen
+    bericht-ordner: ./daten-migration/berichte
+    # anbahnung: Pfad zur AnbahnungsDB…accdb, sanierung: Pfad zur BAP-Datenbank…accdb, excel-ordner: optional
