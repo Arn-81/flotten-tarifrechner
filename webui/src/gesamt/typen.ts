@@ -120,6 +120,21 @@ export interface AnfrageZeile {
   zustaendigName: string | null;
 }
 
+export type Bereich = "ARBEIT" | "WARTEN" | "ABGESCHLOSSEN" | "ALLE";
+
+/** Seite der gegliederten Anfragenliste (GET /api/anfragen/uebersicht). */
+export interface AnfrageUebersicht {
+  zeilen: AnfrageZeile[];
+  gesamt: number;
+  seite: number;
+  groesse: number;
+  bereiche: Record<Bereich, number>;
+  unter: Record<string, number>;
+  jahre: { jahr: number; anzahl: number }[];
+  nachfassenTage: number;
+  altbestandTage: number;
+}
+
 export interface AngebotZeile {
   id: number;
   nummer: number;

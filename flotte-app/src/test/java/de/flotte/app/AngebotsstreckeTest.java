@@ -294,4 +294,32 @@ class AngebotsstreckeTest {
                 "{\"status\":\"NICHT_ANGENOMMEN\",\"bemerkung\":\"Fehlklick korrigiert\"}", 200);
         assertThat(korrigiert.get("status").get("name").asString()).isEqualTo("NICHT_ANGENOMMEN");
     }
+
+    @Test
+    @Order(99)
+    void uebersichtGegliedertUndSeitenweise() throws Exception {
+        String phase = aufruf(get("/api/anfragen/" + anfrageId), UW, null, 200).get("status").get("phase").asString();
+        String bereich = switch (phase) {
+            case "EINGANG", "KLAEREN" -> "ARBEIT";
+            case "ABGEGEBEN" -> "WARTEN";
+            default -> "ABGESCHLOSSEN";
+        };
+        // Die Testanfrage steht genau in dem Bereich, der zu ihrem Status passt, auch bei „Nur meine“ (uw1)
+        JsonNode u = aufruf(get("/api/anfragen/uebersicht?bereich=" + bereich + "&nurMeine=true&suche=Testflotte A"),
+                UW, null, 200);
+        assertThat(u.get("bereiche").get(bereich).asLong()).isEqualTo(1);
+        assertThat(u.get("bereiche").get("ALLE").asLong()).isEqualTo(1);
+        assertThat(u.get("zeilen").get(0).get("id").asLong()).isEqualTo(anfrageId);
+        assertThat(u.get("unter").valueStream().mapToLong(JsonNode::asLong).sum()).isEqualTo(1);
+        // Fuer einen anderen Bearbeiter ist sie nicht „seine“
+        JsonNode andere = aufruf(get("/api/anfragen/uebersicht?nurMeine=true&suche=Testflotte A"), AO, null, 200);
+        assertThat(andere.get("bereiche").get("ALLE").asLong()).isZero();
+        // „Alle“ liefert seitenweise; die Seitengroesse ist begrenzt
+        JsonNode alle = aufruf(get("/api/anfragen/uebersicht?bereich=ALLE&groesse=1&seite=0"), UW, null, 200);
+        assertThat(alle.get("zeilen")).hasSize(1);
+        assertThat(alle.get("gesamt").asLong()).isEqualTo(alle.get("bereiche").get("ALLE").asLong());
+        assertThat(alle.get("jahre").size()).isGreaterThanOrEqualTo(1);
+        assertThat(aufruf(get("/api/anfragen/uebersicht?bereich=ALLE&groesse=100000"), UW, null, 200)
+                .get("groesse").asInt()).isEqualTo(200);
+    }
 }
