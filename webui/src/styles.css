@@ -48,14 +48,16 @@
   --ggf: light-dark(#fbefc4, rgba(255, 214, 10, 0.16));
   --rahmen: light-dark(#d9c2ee, rgba(191, 90, 242, 0.32));
   /* Diagramme */
-  --diagramm-1: light-dark(#257de0, #409cff);
-  --diagramm-2: light-dark(#f47230, #ff9f5a);
-  --diagramm-3: light-dark(#00a383, #30d5a8);
-  --diagramm-gitter: light-dark(#ececf0, #2c2c2e);
-  --diagramm-wahl: light-dark(#f0f0f4, #2c2c2e);
-  --diagramm-hilfslinie: light-dark(#a1a1a6, #636366);
-  --balken: var(--diagramm-1);
-  --balken-ueber: light-dark(#dc3c3d, #ff6961);
+  --diagramm-1: light-dark(#0071e3, #0a84ff);   /* Apple-Systemfarben: Blau, Orange, Grün */
+  --diagramm-2: light-dark(#f07c00, #ff9f0a);
+  --diagramm-3: light-dark(#1f9d55, #30d158);
+  --diagramm-gitter: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.09));
+  --diagramm-grundlinie: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.22));
+  --diagramm-wahl: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.06));
+  --diagramm-hilfslinie: light-dark(rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.35));
+  --balken: var(--akzent-farbe);
+  --balken-spur: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.10));
+  --balken-ueber: light-dark(#d70015, #ff453a);
   /* Schatten: weich und diffus, im Dunkeln trägt der Flächenkontrast */
   --schatten: 0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0)), 0 6px 24px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0));
   --schatten-2: 0 24px 70px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.6)), 0 2px 8px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.3));

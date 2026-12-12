@@ -132,6 +132,7 @@ table.matrix tr.davon td:first-child { padding-left: 1.6rem; color: var(--text-2
 .status { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--gr-klein); font-weight: 500; padding: 0.15rem 0.65rem; border-radius: 999px; background: var(--neutral-ton); color: var(--neutral); white-space: nowrap; }
 .status .symbol { font-size: var(--gr-klein); line-height: 1; }
 .status .seit { opacity: 1; font-weight: 400; }
+.status:not(:has(.symbol))::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
 .status.z-wir { background: var(--info-ton); color: var(--info); }
 .status.z-warten { background: var(--warn-ton); color: var(--warn); }
 .status.z-gewonnen { background: var(--ok-ton); color: var(--ok); }
@@ -265,28 +266,48 @@ button.kachel:hover:not(:disabled) { background: var(--karte); box-shadow: 0 0 0
 .kachel .unterzeile { font-size: var(--gr-klein); color: var(--text-2); }
 button.zahl-link { background: none; border: none; padding: 0; min-height: 0; color: var(--akzent-farbe); font: inherit; font-weight: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--akzent-ton-2); text-underline-offset: 2px; }
 button.zahl-link:hover:not(:disabled) { background: none; color: var(--akzent-hover); text-decoration-color: currentColor; }
+/* Anteilsbalken und Fortschritt: Kapseln auf ruhiger Spur, wachsen beim Laden */
 ul.anteile { list-style: none; margin: 0; padding: 0; }
-ul.anteile li { margin: 0.1rem 0; }
-button.anteil { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) 3rem auto; align-items: center; gap: 0.6rem; width: 100%; background: none; border: none; border-radius: var(--r-s); padding: 0.35rem 0.45rem; min-height: 0; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+ul.anteile li { margin: 0.15rem 0; }
+button.anteil { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) 3rem auto; align-items: center; gap: 0.8rem; width: 100%; background: none; border: none; border-radius: 10px; padding: 0.45rem 0.55rem; min-height: 0; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
 button.anteil:hover:not(:disabled) { background: var(--karte-2); }
+button.anteil:hover:not(:disabled) .balken span { filter: brightness(1.08); }
 button.anteil:disabled { cursor: default; color: var(--text-2); opacity: 1; }
-button.anteil .balken { height: 8px; background: var(--karte-2); border-radius: 4px; overflow: hidden; }
-button.anteil .balken span { display: block; height: 100%; background: var(--balken); border-radius: 4px; }
-button.anteil .zahl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+button.anteil .balken, .quote-balken, span.verbrauch { height: 8px; background: var(--balken-spur); border-radius: 999px; overflow: hidden; }
+button.anteil .balken span, .quote-balken span, span.verbrauch span { display: block; height: 100%; min-width: 0; background: var(--balken); border-radius: 999px; transform-origin: left center; animation: balken-ein 0.7s var(--feder) both; }
+button.anteil .zahl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.01em; }
+button.anteil:disabled .zahl { color: var(--text-3); font-weight: 500; }
 button.anteil .zusatz { color: var(--text-2); font-size: var(--gr-klein); font-variant-numeric: tabular-nums; text-align: right; min-width: 6rem; }
 .quote-zelle { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.quote-balken, span.verbrauch { display: inline-block; vertical-align: middle; width: 70px; height: 8px; background: var(--karte-2); border-radius: 4px; overflow: hidden; margin-right: 0.5rem; }
-.quote-balken span, span.verbrauch span { display: block; height: 100%; background: var(--balken); border-radius: 4px; }
+.quote-balken, span.verbrauch { display: inline-block; vertical-align: middle; width: 72px; margin-right: 0.55rem; }
 span.verbrauch.ueber span { background: var(--balken-ueber); }
-.diagramm .legende { display: flex; gap: 1rem; flex-wrap: wrap; font-size: var(--gr-klein); color: var(--text); margin-bottom: 0.4rem; }
-.diagramm .legende i, .diagramm .tooltip i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
+@keyframes balken-ein { from { transform: scaleX(0); } }
+
+/* Diagramme im Stil von Apple Health / Aktien: feine Gitterlinien, runde Säulen, weiche Linien mit Verlauf */
+.diagramm .legende { display: flex; gap: 0.4rem 1.1rem; flex-wrap: wrap; font-size: var(--gr-klein); color: var(--text-2); margin-bottom: 0.6rem; }
+.diagramm .legende i, .diagramm .tooltip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.4rem; vertical-align: 1px; }
 .diagramm-flaeche { position: relative; }
-.diagramm svg { width: 100%; height: auto; display: block; }
-.diagramm text.achse { font-size: var(--gr-klein); fill: var(--text-2); font-variant-numeric: tabular-nums; }
-.diagramm .tooltip { position: absolute; top: 0.5rem; background: var(--glas); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); border: 1px solid var(--hair); border-radius: var(--r-m); box-shadow: var(--schatten-2); padding: 0.55rem 0.75rem; font-size: var(--gr-klein); pointer-events: none; min-width: 190px; z-index: 1; }
-.diagramm .tooltip div { display: flex; align-items: center; gap: 0.2rem; }
+.diagramm svg { width: 100%; height: auto; display: block; overflow: visible; }
+.diagramm text.achse { font-size: 11px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
+.diagramm line.gitter { stroke: var(--diagramm-gitter); stroke-dasharray: 2 4; }
+.diagramm line.grundlinie { stroke: var(--diagramm-grundlinie); }
+.diagramm rect.auswahl { fill: var(--diagramm-wahl); }
+.diagramm line.hilfslinie { stroke: var(--diagramm-hilfslinie); stroke-dasharray: 3 3; }
+.diagramm path.saeule { transform-box: fill-box; transform-origin: 50% 100%; animation: saeule-ein 0.6s var(--feder) both; transition: opacity 0.2s; }
+.diagramm path.saeule.gedimmt { opacity: 0.35; }
+.diagramm path.linie { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: linie-ein 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.diagramm path.flaeche { animation: dialog-blende 0.9s ease-out both; }
+.diagramm circle.punkt { stroke: var(--karte); stroke-width: 2.5; }
+@keyframes saeule-ein { from { transform: scaleY(0); } }
+@keyframes linie-ein { from { stroke-dashoffset: 1; } }
+.diagramm .tooltip { position: absolute; top: 0.5rem; background: var(--glas); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); border: 1px solid var(--hair); border-radius: var(--r-m); box-shadow: var(--schatten-2); padding: 0.6rem 0.8rem; font-size: var(--gr-klein); pointer-events: none; min-width: 190px; z-index: 1; }
+.diagramm .tooltip strong { display: block; font-size: 13px; margin-bottom: 0.25rem; }
+.diagramm .tooltip div { display: flex; align-items: center; gap: 0.2rem; line-height: 1.6; }
 .diagramm .tooltip b { margin-left: auto; padding-left: 1rem; font-variant-numeric: tabular-nums; }
 .diagramm .tooltip .zusatz { color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) {
+  .diagramm path.saeule, .diagramm path.linie, .diagramm path.flaeche, button.anteil .balken span, .quote-balken span, span.verbrauch span { animation: none; }
+}
 .dialog.drilldown { max-width: 1200px; }
 .dialog.drilldown .tabellen-rahmen { max-height: 62vh; overflow: auto; }
 
