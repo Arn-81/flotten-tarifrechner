@@ -23,7 +23,7 @@ passenden Handbücher.
 
 Alle Handbücher gibt es auch als Word-Datei im Ordner [`word/`](word/), dazu eine Gesamtausgabe
 (`Benutzerhandbuch_Flotte_komplett.docx`). Nach Änderungen an den Markdown-Dateien neu erzeugen mit
-`python3 tools/handbuch/word/word_erzeugen.py` (braucht pandoc und python-docx).
+`python3 tools/handbuch/word/word_erzeugen.py` (braucht pandoc, python-docx und LibreOffice).
 
 ## Übungsumgebung
 
