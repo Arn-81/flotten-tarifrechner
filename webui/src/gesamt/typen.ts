@@ -105,6 +105,7 @@ export interface AnfrageZeile {
   zustaendig: string | null;
   geaendertAm: string;
   statusSeit: string | null;
+  zustaendigName: string | null;
 }
 
 export interface AngebotZeile {

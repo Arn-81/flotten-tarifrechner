@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { datum, Feld, Meldungen, useWerteliste } from "./hilfen";
+import { datum, Feld, Meldungen, useWerteliste, klickZeile } from "./hilfen";
 import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
 import type { Rahmenvertrag, Sitzung, Vermittler } from "./typen";
 
@@ -104,7 +104,7 @@ function VermittlerListe({ pflegen }: { pflegen: boolean }) {
           <thead><tr><th>Nummer</th><th>Name</th><th>Vertriebsweg</th><th>VD/RD</th><th>Servicebereich</th><th>Mail</th><th>aktiv</th></tr></thead>
           <tbody>
             {liste.map((v) => (
-              <tr key={v.id!} className={pflegen ? "klickbar" : ""} onClick={() => pflegen && setForm(v)}>
+              <tr key={v.id!} {...klickZeile(() => setForm(v), pflegen)}>
                 <td>{v.vermittlerNr}</td><td>{v.name}</td>
                 <td>{v.vertriebsweg === "MAKLER" ? "Makler" : v.vertriebsweg === "AUSSENDIENST" ? "Außendienst" : "Sonstige"}</td>
                 <td>{v.organisationseinheit}</td><td>{v.servicebereich}</td><td>{v.email}</td><td>{v.aktiv ? "ja" : "nein"}</td>
@@ -198,7 +198,7 @@ function VertragsListe({ pflegen }: { pflegen: boolean }) {
           <thead><tr><th>Rahmenpolice</th><th>Kunde</th><th>Vermittler</th><th>Branche</th><th>Vertragsstand</th><th>Beginn</th><th>iBAP</th></tr></thead>
           <tbody>
             {liste.map((r) => (
-              <tr key={r.id!} className={pflegen ? "klickbar" : ""} onClick={() => pflegen && setForm(r)}>
+              <tr key={r.id!} {...klickZeile(() => setForm(r), pflegen)}>
                 <td>{r.rahmenpolice}</td><td>{r.kundeName}</td><td>{r.vermittlerNr}</td><td>{r.branche}</td><td>{({ ANGEBOT: "im Angebot", AKTIV: "Vertrag aktiv", STORNIERT: "storniert" } as Record<string, string>)[r.status ?? ""] ?? r.status}</td>
                 <td>{datum(r.beginn)}</td><td>{r.ibapKlausel ? "ja" : ""}</td>
               </tr>

@@ -114,3 +114,23 @@ export function Meldungen({ fehler, meldungen }: { fehler: string | null; meldun
     </div>
   );
 }
+
+/**
+ * Macht eine Tabellenzeile auch per Tastatur bedienbar (Tab, dann Enter oder Leertaste). Ohne aktiv bleibt die
+ * Zeile eine normale Zeile.
+ */
+export function klickZeile(aktion: () => void, aktiv = true) {
+  if (!aktiv) return {};
+  return {
+    className: "klickbar",
+    tabIndex: 0,
+    onClick: aktion,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        aktion();
+      }
+    },
+  };
+}

@@ -5,6 +5,7 @@ import Anfragen from "./Anfragen";
 import AngebotRechnen from "./AngebotRechnen";
 import BenutzerSeite from "./Benutzer";
 import Kennzahlen from "./kennzahlen/Kennzahlen";
+import Betrieb from "./Betrieb";
 import Stammdaten from "./Stammdaten";
 import Sanierung from "./sanierung/Sanierung";
 import { abmelden } from "./schnittstelle";
@@ -33,31 +34,44 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
   const nurKennzahlen = darf("FUEHRUNG") || darf("AGENTUR");
   const bereich = nurKennzahlen ? "kennzahlen" : (teile[0] ?? "anfragen");
 
+  // Technische Einzelheiten (Bot, Host, JSON): nur mit der Rolle SANIERUNG, die die Schnittstellen dafür freigibt.
+  const betrieb = darf("SANIERUNG");
+  const link = (ziel: string, text: string) => (
+    <a className={bereich === ziel ? "aktiv" : ""} href={`#/${ziel}`} aria-current={bereich === ziel ? "page" : undefined}>{text}</a>
+  );
+
   const kopf = (
-    <div className="app-kopf">
-      <a className="marke" href={nurKennzahlen ? "#/kennzahlen" : "#/anfragen"} title="Zur Startseite">
-        <img src="/logo-wuerttembergische-hell.png" alt="Württembergische" />
-        <span>Flotte</span>
-      </a>
+    <>
+      <a className="sprung" href="#inhalt" onClick={(e) => { e.preventDefault(); document.getElementById("inhalt")?.focus(); }}>Zum Inhalt springen</a>
+      <header className="app-kopf">
+        <a className="marke" href={nurKennzahlen ? "#/kennzahlen" : "#/anfragen"} title="Zur Startseite">
+          <img src="/logo-wuerttembergische.png" alt="Württembergische" />
+          <span>Flotte</span>
+        </a>
+        <span className="luecke" />
+        {!nurKennzahlen && sitzung.mailVersandmodus !== "ECHT" && (
+          <span className="modus" title="Mails verlassen die Testumgebung nicht">Testsystem: Mails {sitzung.mailVersandmodus === "DATEI" ? "als Datei" : "im Test-Postfach"}</span>
+        )}
+        <span className="wer" title={`Kennung ${sitzung.kennung ?? ""}`}>{sitzung.name ?? sitzung.kennung}</span>
+        <button className="leise-knopf" onClick={async () => { await abmelden(); onAbgemeldet(); }}>Abmelden</button>
+      </header>
       {!nurKennzahlen && (
-        <>
-          <a className={bereich === "anfragen" ? "aktiv" : ""} href="#/anfragen">Anfragen</a>
-          <a className={bereich === "rechner" ? "aktiv" : ""} href="#/rechner">Tarifrechner</a>
-          {darf("SANIERUNG") && <a className={bereich === "sanierung" ? "aktiv" : ""} href="#/sanierung">Sanierung</a>}
-        </>
+        <nav className="seitenleiste" aria-label="Hauptnavigation">
+          <div className="gruppe">Vorgänge</div>
+          {link("anfragen", "Anfragen")}
+          {darf("SANIERUNG") && link("sanierung", "Sanierung")}
+          <div className="gruppe">Auswertung</div>
+          {link("kennzahlen", "Kennzahlen")}
+          <div className="gruppe">Werkzeuge</div>
+          {link("rechner", "Tarifrechner")}
+          <div className="gruppe">Daten</div>
+          {link("stammdaten", "Stammdaten")}
+          {(darf("ADMIN") || betrieb) && <div className="gruppe">Verwaltung</div>}
+          {darf("ADMIN") && link("benutzer", "Benutzer")}
+          {betrieb && link("betrieb", "Betrieb")}
+        </nav>
       )}
-      <a className={bereich === "kennzahlen" ? "aktiv" : ""} href="#/kennzahlen">Kennzahlen</a>
-      {!nurKennzahlen && <a className={bereich === "stammdaten" ? "aktiv" : ""} href="#/stammdaten">Stammdaten</a>}
-      {darf("ADMIN") && <a className={bereich === "benutzer" ? "aktiv" : ""} href="#/benutzer">Benutzer</a>}
-      <span className="luecke" />
-      {sitzung.mailVersandmodus !== "ECHT" && (
-        <span className="modus" title="Mails verlassen die Testumgebung nicht">Mailversand: {sitzung.mailVersandmodus === "DATEI" ? "als Datei" : "Test-Postfach"}</span>
-      )}
-      <span className="wer" title={sitzung.rollen.join(", ")}>
-        {sitzung.name} ({sitzung.kennung}){sitzung.tarifrolleBezeichnung ? ` · ${sitzung.tarifrolleBezeichnung}` : ""}
-      </span>
-      <button onClick={async () => { await abmelden(); onAbgemeldet(); }}>Abmelden</button>
-    </div>
+    </>
   );
 
   if (bereich === "anfragen" && teile[1] && teile[2] === "rechnen") {
@@ -76,13 +90,14 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
   return (
     <div className="app">
       {kopf}
-      <main className="seite">
+      <main className="seite" id="inhalt" tabIndex={-1}>
         {bereich === "anfragen" && (!teile[1] || teile[1] === "neu") && <Anfragen key={teile[1] ?? "liste"} sitzung={sitzung} neu={teile[1] === "neu"} />}
         {bereich === "anfragen" && teile[1] && teile[1] !== "neu" && <AnfrageDetailSeite key={teile[1]} id={Number(teile[1])} sitzung={sitzung} />}
         {bereich === "kennzahlen" && <Kennzahlen teile={nurKennzahlen && teile[0] !== "kennzahlen" ? [] : teile.slice(1)} />}
         {bereich === "stammdaten" && <Stammdaten sitzung={sitzung} />}
         {bereich === "sanierung" && darf("SANIERUNG") && <Sanierung teile={teile.slice(1)} />}
         {bereich === "benutzer" && darf("ADMIN") && <BenutzerSeite />}
+        {bereich === "betrieb" && betrieb && <Betrieb />}
       </main>
     </div>
   );

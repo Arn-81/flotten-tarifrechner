@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Rolle } from "../types";
-import { Feld, Meldungen } from "./hilfen";
+import { Feld, Meldungen, klickZeile } from "./hilfen";
 import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
 import type { BenutzerSicht, Vermittler } from "./typen";
 
@@ -102,7 +102,7 @@ export default function BenutzerSeite() {
           <thead><tr><th>Kennung</th><th>Name</th><th>Tarifrolle</th><th>Rollen</th><th>RD / VD</th><th>Mail</th><th>aktiv</th></tr></thead>
           <tbody>
             {liste.map((b) => (
-              <tr key={b.id!} className="klickbar" onClick={() => setForm({ ...b, passwort: null })}>
+              <tr key={b.id!} {...klickZeile(() => setForm({ ...b, passwort: null }))}>
                 <td>{b.kennung}</td><td>{b.name}</td><td>{b.tarifrolle}</td><td>{b.rollen.join(", ")}</td><td>{b.organisationseinheit}</td><td>{b.email}</td><td>{b.aktiv ? "ja" : "nein"}</td>
               </tr>
             ))}

@@ -157,7 +157,7 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
                 {haupt.length > 0 && schreiben && (
                   <div className="naechster">
                     <div className="klein leise">Ergebnis erfassen</div>
-                    {haupt.map((w) => <WechselKnopf key={w.status.name} wahl={w} haupt={w.status.name === "ANGENOMMEN"} laeuft={laeuft} onWechsel={wechseln} />)}
+                    {haupt.map((w) => <WechselKnopf key={w.status.name} wahl={w} laeuft={laeuft} onWechsel={wechseln} />)}
                   </div>
                 )}
                 {a.status.abschliessend && <p className="klein leise">Die Anfrage ist abgeschlossen.{weitere.length > 0 && " Als Supervisor kannst du sie mit Begründung wieder öffnen."}</p>}

@@ -10,6 +10,15 @@ export const AM_ZUG_TEXT: Record<AmZug, string> = {
   NEUTRAL: "kein Angebot / Import",
 };
 
+/** Zweites Merkmal neben der Farbe (Barrierefreiheit: Bedeutung nie nur über Farbe). */
+export const AM_ZUG_SYMBOL: Record<AmZug, string> = {
+  WIR: "●",
+  WARTEN: "○",
+  GEWONNEN: "✓",
+  VERLOREN: "✕",
+  NEUTRAL: "–",
+};
+
 const PHASEN: { phase: Phase; text: string }[] = [
   { phase: "EINGANG", text: "Eingang" },
   { phase: "KLAEREN", text: "Daten klären" },
@@ -28,7 +37,9 @@ export function StatusMarke({ status, seit }: { status: StatusInfo; seit?: strin
   const tage = status.amZug === "WARTEN" ? tageSeit(seit) : null;
   return (
     <span className={`status z-${status.amZug.toLowerCase()}`} title={AM_ZUG_TEXT[status.amZug]}>
+      <span className="symbol" aria-hidden="true">{AM_ZUG_SYMBOL[status.amZug]}</span>
       {status.bezeichnung}
+      <span className="unsichtbar"> ({AM_ZUG_TEXT[status.amZug]})</span>
       {tage !== null && <span className="seit"> · {tage === 0 ? "seit heute" : `seit ${tage} Tag${tage === 1 ? "" : "en"}`}</span>}
     </span>
   );
@@ -36,9 +47,10 @@ export function StatusMarke({ status, seit }: { status: StatusInfo; seit?: strin
 
 export function Legende() {
   return (
-    <span className="legende-status">
+    <span className="legende-status" aria-label="Bedeutung der Statusfarben">
+      <span className="klein leise">Wer ist dran?</span>
       {(["WIR", "WARTEN", "GEWONNEN", "VERLOREN", "NEUTRAL"] as AmZug[]).map((z) => (
-        <span key={z} className={`status z-${z.toLowerCase()}`}>{AM_ZUG_TEXT[z]}</span>
+        <span key={z} className={`status z-${z.toLowerCase()}`}><span className="symbol" aria-hidden="true">{AM_ZUG_SYMBOL[z]}</span>{AM_ZUG_TEXT[z]}</span>
       ))}
     </span>
   );

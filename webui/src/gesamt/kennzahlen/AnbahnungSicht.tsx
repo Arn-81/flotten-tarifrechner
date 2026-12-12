@@ -38,10 +38,7 @@ export default function AnbahnungSicht({ filter, sicht, onDrill }: { filter: Fil
   const dringend = b.faellig.filter((v) => v.faelligkeit === "ueberfaellig" || v.faelligkeit === "bald").slice(0, 8);
   const jahr = filter.jahr === "0" ? null : filter.jahr;
 
-  return (
-    <>
-      <Kacheln kacheln={b.kacheln} onDrill={onDrill} />
-
+  const blockMatrix = (
       <section className="karte">
         <div className="karte-kopf">
           <h3>Anfragen nach Status, Segment und Versicherungsbeginn</h3>
@@ -81,8 +78,8 @@ export default function AnbahnungSicht({ filter, sicht, onDrill }: { filter: Fil
           </p>
         )}
       </section>
-
-      <div className="spalten gleich">
+  );
+  const blockFaellig = (
         <section className="karte">
           <div className="karte-kopf">
             <h3>Offene Anfragen nach Fälligkeit</h3>
@@ -99,11 +96,13 @@ export default function AnbahnungSicht({ filter, sicht, onDrill }: { filter: Fil
             </>
           )}
         </section>
-
+  );
+  const blockVerlauf = (
         <section className="karte">
           <h3>Verlauf {jahr ?? "aller Jahre"}</h3>
           {b.verlauf.length === 0 ? <p className="leise">Keine Anfragen im gewählten Zeitraum.</p> : (
             <Linien
+              art="saeule"
               beschreibung="Anfragen je Monat: eingegangen, Angebot abgegeben, angenommen"
               achse={b.verlauf.map((v) => monatKurz(v.monat, jahr === null))}
               reihen={[
@@ -117,8 +116,8 @@ export default function AnbahnungSicht({ filter, sicht, onDrill }: { filter: Fil
             />
           )}
         </section>
-      </div>
-
+  );
+  const blockGewinn = (
       <section className="karte">
         <div className="karte-kopf">
           <h3>Gewonnen und verloren</h3>
@@ -166,7 +165,134 @@ export default function AnbahnungSicht({ filter, sicht, onDrill }: { filter: Fil
           </div>
         )}
       </section>
+  );
 
+  // Agentur und Führungskraft: zuerst, was offen ist und ansteht; die Excel-Matrix nur noch aufklappbar.
+  if (sicht.art !== "ZENTRALE") {
+    return (
+      <>
+        <section className="karte hervor">
+          <div className="karte-kopf">
+            <h3>Offene Anfragen: was als Nächstes ansteht</h3>
+            <span className="klein leise">alle Jahre</span>
+          </div>
+          <Anteile
+            zeilen={toepfe.map((t) => ({ text: t.text, anzahl: t.anzahl, onWahl: () => onDrill({ titel: `Offene Anfragen: ${t.text}`, auswahl: { faellig: t.schluessel } }) }))}
+            leer="Keine offenen Anfragen."
+          />
+          {dringend.length > 0 && (
+            <>
+              <h4 className="verlauf-titel">Als Nächstes dran</h4>
+              <AnfrageTabelle liste={dringend} sicht={sicht} kurz onOeffnen={(id) => gehe(`anfragen/${id}`)} />
+            </>
+          )}
+        </section>
+        <Kacheln kacheln={b.kacheln} onDrill={onDrill} />
+        <div className="spalten gleich">
+        <section className="karte">
+          <h3>Verlauf {jahr ?? "aller Jahre"}</h3>
+          {b.verlauf.length === 0 ? <p className="leise">Keine Anfragen im gewählten Zeitraum.</p> : (
+            <Linien
+              art="saeule"
+              beschreibung="Anfragen je Monat: eingegangen, Angebot abgegeben, angenommen"
+              achse={b.verlauf.map((v) => monatKurz(v.monat, jahr === null))}
+              reihen={[
+                { name: "Eingegangen", werte: b.verlauf.map((v) => v.eingegangen) },
+                { name: "Angebot abgegeben", werte: b.verlauf.map((v) => v.abgegeben) },
+                { name: "Angenommen", werte: b.verlauf.map((v) => v.angenommen) },
+              ]}
+              tooltipTitel={(i) => monatLang(b.verlauf[i].monat)}
+              tooltipZusatz={(i) => [{ text: "Nicht angenommen", wert: b.verlauf[i].verloren }]}
+              onWahl={(i) => onDrill({ titel: `Eingegangen im ${monatLang(b.verlauf[i].monat)}`, auswahl: { monat: b.verlauf[i].monat, monatArt: "eingang" } })}
+            />
+          )}
+        </section>
+          <section className="karte">
+            <h3>Ergebnisse</h3>
+            <p className="klein leise">Abgegebene Angebote mit Rückmeldung, aufgeteilt nach {dim?.titel}.</p>
+            {dim && (
+              <table className="liste">
+                <thead><tr><th>{dim.titel}</th><th className="r">Angenommen</th><th className="r">Nicht angenommen</th><th className="r">Keine Rückmeldung</th></tr></thead>
+                <tbody>
+                  {dim.zeilen.map((z) => (
+                    <tr key={z.merkmal}><td>{z.merkmal}</td><td className="r"><Zahl wert={z.gewonnen} titel={`Angenommen · ${z.merkmal}`} auswahl={z.auswahlGewonnen} onDrill={onDrill} /></td><td className="r"><Zahl wert={z.verloren} titel={`Nicht angenommen · ${z.merkmal}`} auswahl={z.auswahlVerloren} onDrill={onDrill} /></td><td className="r">{anzahl(z.keineRueckmeldung)}</td></tr>
+                  ))}
+                  {dim.zeilen.length === 0 && <tr><td colSpan={4} className="leer">Noch keine entschiedenen Angebote im gewählten Zeitraum.</td></tr>}
+                </tbody>
+              </table>
+            )}
+          </section>
+        </div>
+        <details className="karte aufklapp">
+          <summary>Detailtabelle wie in der bisherigen Excel-Auswertung</summary>
+      <div>
+        <div className="karte-kopf">
+          <h3>Anfragen nach Status, Segment und Versicherungsbeginn</h3>
+          <span className="klein leise">Aufbau wie die bisherige Excel-Auswertung · Zahl anklicken zeigt die Anfragen</span>
+        </div>
+        <div className="tabellen-rahmen">
+          <table className="liste matrix">
+            <thead>
+              <tr>
+                <th rowSpan={2} />
+                {gruppen.map((g) => <th key={g} colSpan={3} className="gruppe">{g}</th>)}
+              </tr>
+              <tr>
+                {m.spalten.map((s, i) => <th key={i} className={`r ${s.beginn === null ? "gesamt" : ""}`}>{s.beginnText}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {m.zeilen.map((z) => (
+                <tr key={z.titel} className={z.summe ? "summe" : z.davon ? "davon" : ""}>
+                  <td>{z.titel}</td>
+                  {z.zellen.map((c, i) => (
+                    <td key={i} className={`r ${m.spalten[i].beginn === null ? "gesamt" : ""}`}>
+                      <Zahl wert={c.anzahl} titel={`${z.titel} · ${m.spalten[i].segmentText} · ${m.spalten[i].beginnText}`} auswahl={c.auswahl} onDrill={onDrill} />
+                      {sicht.betraege && c.anzahl > 0 && <div className="klein leise">{euroRund(c.summe)}</div>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {m.ohneZuordnung.anzahl > 0 && (
+          <p className="klein leise">
+            Nicht in der Tabelle:{" "}
+            <Zahl wert={m.ohneZuordnung.anzahl} text={`${anzahl(m.ohneZuordnung.anzahl)} Anfragen`} titel="Anfragen ohne Zuordnung" auswahl={m.ohneZuordnung.auswahl} onDrill={onDrill} />{" "}
+            ohne Angabe zur Vorversicherung oder zum Versicherungsbeginn. Die Access-Auswertung lässt sie ebenfalls weg.
+          </p>
+        )}
+      </div>
+        </details>
+      {sicht.quoten && (
+        <section className="karte">
+          <h3>Gründe für Absagen</h3>
+          <p className="klein leise">Wird beim Statuswechsel auf „nicht angenommen“ oder „Abgabe abgelehnt“ erfasst.</p>
+          <Anteile
+            zeilen={b.gruende.map((g) => ({
+              text: `${g.grund} (${g.seite})`,
+              anzahl: g.anzahl,
+              zusatz: sicht.betraege && g.volumen !== null ? euroRund(g.volumen) : undefined,
+              onWahl: () => onDrill({ titel: `${g.seite}: ${g.grund}`, auswahl: g.auswahl }),
+            }))}
+            leer="Keine Absagen im gewählten Zeitraum."
+          />
+        </section>
+      )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Kacheln kacheln={b.kacheln} onDrill={onDrill} />
+      {blockMatrix}
+      <div className="spalten gleich">
+        {blockFaellig}
+        {blockVerlauf}
+      </div>
+      {blockGewinn}
       {sicht.quoten && (
         <section className="karte">
           <h3>Gründe für Absagen</h3>

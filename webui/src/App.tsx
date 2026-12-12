@@ -209,7 +209,7 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
           {einbettung && <button onClick={einbettung.zurueck}>← Zurück zur Anfrage</button>}
           <h1>{einbettung ? einbettung.titel : "Flotten-Tarifrechner"}</h1>
           <span className="version">Tarifversion</span>
-          <select value={version} onChange={(e) => setVersion(e.target.value)}>
+          <select aria-label="Tarifversion" value={version} onChange={(e) => setVersion(e.target.value)}>
             {versionen.map((v) => (
               <option key={v.id}>{v.id}</option>
             ))}
@@ -277,7 +277,7 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
         </div>
       )}
 
-      <main>
+      <main id="inhalt" tabIndex={-1}>
         {schritt === "kunde" && (
           <>
             {einbettung && <AusDerAnfrage werte={anfrage.gesamtFlotte} />}
@@ -470,10 +470,12 @@ function FeldEingabe(props: { feld: Feld; wert: string | number | null; farbe?: 
   const { feld, wert } = props;
   const klasse = props.farbe ? FARB_KLASSE[props.farbe] : "";
   const vorgabe = feld.vorgabe === null || feld.vorgabe === undefined ? "" : String(feld.vorgabe);
+  const id = `feld-${feld.name}`;
+  const hilfe = feld.hinweis ? `${id}-hinweis` : undefined;
   let eingabe;
   if (feld.typ === "AUSWAHL") {
     eingabe = (
-      <select className={klasse} value={wert === null ? "" : String(wert)} onChange={(e) => props.onChange(e.target.value === "" ? null : e.target.value)}>
+      <select id={id} aria-describedby={hilfe} className={klasse} value={wert === null ? "" : String(wert)} onChange={(e) => props.onChange(e.target.value === "" ? null : e.target.value)}>
         <option value="">{vorgabe ? `${vorgabe} (Vorgabe)` : "– bitte wählen –"}</option>
         {feld.optionen.map((o) => (
           <option key={o} value={o}>{o}</option>
@@ -481,20 +483,20 @@ function FeldEingabe(props: { feld: Feld; wert: string | number | null; farbe?: 
       </select>
     );
   } else if (feld.typ === "DATUM") {
-    eingabe = <input type="date" className={klasse} value={wert === null ? "" : isoDatum(wert)} onChange={(e) => props.onChange(e.target.value || null)} />;
+    eingabe = <input id={id} aria-describedby={hilfe} type="date" className={klasse} value={wert === null ? "" : isoDatum(wert)} onChange={(e) => props.onChange(e.target.value || null)} />;
   } else if (feld.typ === "TEXT") {
-    eingabe = <input className={klasse} value={wert === null ? "" : String(wert)} placeholder={vorgabe} onChange={(e) => props.onChange(e.target.value === "" ? null : e.target.value)} />;
+    eingabe = <input id={id} aria-describedby={hilfe} className={klasse} value={wert === null ? "" : String(wert)} placeholder={vorgabe} onChange={(e) => props.onChange(e.target.value === "" ? null : e.target.value)} />;
   } else {
-    eingabe = <ZahlFeld className={klasse} wert={typeof wert === "number" ? wert : null} prozent={feld.typ === "PROZENT"} placeholder={vorgabe ? `Vorgabe ${feld.typ === "PROZENT" ? prozentZeigen(Number(vorgabe)) : vorgabe}` : ""} onChange={props.onChange} />;
+    eingabe = <ZahlFeld id={id} beschreibung={hilfe} className={klasse} wert={typeof wert === "number" ? wert : null} prozent={feld.typ === "PROZENT"} placeholder={vorgabe ? `Vorgabe ${feld.typ === "PROZENT" ? prozentZeigen(Number(vorgabe)) : vorgabe}` : ""} onChange={props.onChange} />;
   }
   return (
     <div className="feld">
-      <label title={`Excel-Zelle ${feld.zelle}`}>
+      <label htmlFor={id} title={`Excel-Zelle ${feld.zelle}`}>
         {bezeichnungOhneNummer(feld.bezeichnung)}
         {feld.typ === "PROZENT" && " (%)"}
       </label>
       {eingabe}
-      {feld.hinweis && <div className="feldhinweis">{feld.hinweis}</div>}
+      {feld.hinweis && <div className="feldhinweis" id={hilfe}>{feld.hinweis}</div>}
     </div>
   );
 }

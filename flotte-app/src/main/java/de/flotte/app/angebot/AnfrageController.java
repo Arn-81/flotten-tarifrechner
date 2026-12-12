@@ -74,14 +74,16 @@ public class AnfrageController {
     public record AnfrageZeile(Long id, String rahmenpolice, String flottenname, String vermittlerNr,
                                String vermittlerName, StatusInfo status, LocalDate eingangsdatum,
                                LocalDate versicherungsbeginn, Integer anzahlFlottenrisiken, BigDecimal angebotspreis,
-                               String zustaendig, LocalDateTime geaendertAm, LocalDateTime statusSeit) {
+                               String zustaendig, LocalDateTime geaendertAm, LocalDateTime statusSeit,
+                               String zustaendigName) {
         static AnfrageZeile von(Anfrage a, LocalDateTime statusSeit) {
             return new AnfrageZeile(a.getId(), a.getRahmenpolice(), a.getFlottenname(),
                     a.getVermittler() == null ? null : a.getVermittler().getVermittlerNr(),
                     a.getVermittler() == null ? null : a.getVermittler().getName(), StatusInfo.von(a.getStatus()),
                     a.getEingangsdatum(), a.getVersicherungsbeginn(), a.getAnzahlFlottenrisiken(),
                     a.getAngebotspreis(), a.getZustaendig() == null ? null : a.getZustaendig().getKennung(),
-                    a.getGeaendertAm(), statusSeit);
+                    a.getGeaendertAm(), statusSeit,
+                    a.getZustaendig() == null ? null : a.getZustaendig().getName());
         }
     }
 

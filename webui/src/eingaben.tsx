@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { prozentZeigen, zahlLesen, zahlZeigen } from "./format";
 
 /** Zahlenfeld mit deutschem Format; Prozentfelder werden in % angezeigt und als Dezimalbruch gespeichert. */
-export function ZahlFeld(props: { wert: number | null; prozent?: boolean; className?: string; placeholder?: string; disabled?: boolean; title?: string; onChange: (v: number | null) => void }) {
+export function ZahlFeld(props: { id?: string; beschreibung?: string; wert: number | null; prozent?: boolean; className?: string; placeholder?: string; disabled?: boolean; title?: string; onChange: (v: number | null) => void }) {
   const anzeige = (w: number | null) => (props.prozent ? prozentZeigen(w) : zahlZeigen(w));
   const [text, setText] = useState(anzeige(props.wert));
   useEffect(() => {
@@ -13,6 +13,8 @@ export function ZahlFeld(props: { wert: number | null; prozent?: boolean; classN
   }, [props.wert]);
   return (
     <input
+      id={props.id}
+      aria-describedby={props.beschreibung}
       className={`zahl ${props.className ?? ""}`}
       value={text}
       placeholder={props.placeholder}
