@@ -225,11 +225,16 @@ input::placeholder, textarea::placeholder { color: #6c7473; }
 button.leise-knopf { background: none; border-color: transparent; color: var(--aktion); font-weight: 600; }
 button.leise-knopf:hover:not(:disabled) { border-color: var(--rand); }
 nav.seitenleiste { position: fixed; top: var(--kopf-hoehe); bottom: 0; left: 0; width: var(--leiste-breite); z-index: 15; display: flex; flex-direction: column; gap: 2px; padding: 1rem 0.75rem; background: #fff; border-right: 1px solid var(--rand-leicht); border-bottom: none; overflow-y: auto; }
-nav.seitenleiste .gruppe { font-size: var(--gr-klein); font-weight: 600; color: var(--leise); text-transform: uppercase; letter-spacing: 0.06em; margin: 0.9rem 0.6rem 0.25rem; }
-nav.seitenleiste .gruppe:first-child { margin-top: 0; }
-nav.seitenleiste a { display: block; padding: 0.5rem 0.7rem; border-radius: var(--radius); color: var(--text); text-decoration: none; font-size: var(--gr-gross); border-left: 3px solid transparent; }
-nav.seitenleiste a:hover { background: var(--flaeche); }
-nav.seitenleiste a.aktiv { background: var(--aktion-flaeche); border-left-color: var(--marke); font-weight: 600; }
+/* Seitenleiste: Überschriften (nicht klickbar) klar getrennt von den Einträgen (klickbar) */
+nav.seitenleiste .gruppe { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; font-weight: 700; color: var(--leise); text-transform: uppercase; letter-spacing: 0.09em; margin: 1.1rem 0.3rem 0.3rem; cursor: default; user-select: none; }
+nav.seitenleiste .gruppe::after { content: ""; flex: 1; border-top: 1px solid var(--rand); }
+nav.seitenleiste .gruppe:first-child { margin-top: 0.1rem; }
+nav.seitenleiste a { display: flex; align-items: center; justify-content: space-between; margin-left: 0.6rem; padding: 0.45rem 0.7rem; border-radius: var(--radius); color: var(--aktion-dunkel); text-decoration: none; font-size: var(--gr-gross); font-weight: 500; border-left: 3px solid transparent; }
+nav.seitenleiste a::after { content: "›"; font-size: 1.2em; line-height: 1; color: var(--aktion); opacity: 0.45; transition: transform 0.12s, opacity 0.12s; }
+nav.seitenleiste a:hover { background: var(--aktion-flaeche); color: var(--aktion-dunkel); }
+nav.seitenleiste a:hover::after { opacity: 1; transform: translateX(2px); }
+nav.seitenleiste a.aktiv { background: var(--aktion-flaeche); border-left-color: var(--marke); color: var(--text); font-weight: 700; text-decoration: none; }
+nav.seitenleiste a.aktiv::after { opacity: 1; }
 /* Tarifrechner: seine eigene Leiste klebt unter der Kopfleiste */
 .app:has(> .app-kopf) > nav:not(.seitenleiste) { top: var(--kopf-hoehe); }
 .app > header:not(.app-kopf) { background: #fff; }
