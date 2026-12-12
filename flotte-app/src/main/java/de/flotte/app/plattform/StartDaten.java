@@ -82,7 +82,7 @@ public class StartDaten implements ApplicationRunner {
             pw = HexFormat.of().formatHex(b);
         }
         Benutzer a = new Benutzer(eigenschaften.start().adminKennung(), "Administrator", "supervisor");
-        a.setRollen(EnumSet.allOf(AppRolle.class));
+        a.setRollen(EnumSet.complementOf(EnumSet.of(AppRolle.FUEHRUNG, AppRolle.AGENTUR)));
         a.setPasswortHash(verschluesselung.encode(pw));
         benutzer.save(a);
         if (zufall) {

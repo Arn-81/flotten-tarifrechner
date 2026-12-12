@@ -88,6 +88,7 @@ export interface BenutzerSicht {
   rollen: string[];
   version: number | null;
   passwort?: string | null;
+  vermittlerId: number | null;
 }
 
 export interface AnfrageZeile {
@@ -192,6 +193,15 @@ export interface AnfrageDetail extends AnfrageDaten {
   angebote: AngebotZeile[];
   dokumente: DokumentZeile[];
   nachrichten: NachrichtZeile[];
+  ergebnisGrund: string | null;
+  ergebnisGrundBezeichnung: string | null;
+}
+
+/** Grund für eine Absage (Gewinn-/Verlustanalyse). */
+export interface Ergebnisgrund {
+  name: string;
+  bezeichnung: string;
+  status: string[];
 }
 
 export interface RechenAntwort {

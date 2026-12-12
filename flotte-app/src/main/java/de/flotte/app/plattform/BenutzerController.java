@@ -1,5 +1,7 @@
 package de.flotte.app.plattform;
 
+import de.flotte.app.stammdaten.VermittlerRepository;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -26,9 +28,11 @@ public class BenutzerController {
     private final PasswordEncoder verschluesselung;
     private final TarifrechnerEigenschaften tarif;
     private final Audit audit;
+    private final VermittlerRepository vermittler;
 
     public BenutzerController(BenutzerRepository repo, PasswordEncoder verschluesselung,
-                              TarifrechnerEigenschaften tarif, Audit audit) {
+                              TarifrechnerEigenschaften tarif, Audit audit, VermittlerRepository vermittler) {
+        this.vermittler = vermittler;
         this.repo = repo;
         this.verschluesselung = verschluesselung;
         this.tarif = tarif;
@@ -37,17 +41,18 @@ public class BenutzerController {
 
     public record BenutzerSicht(Long id, String kennung, String name, String email, String telefon,
                                 String tarifrolle, String organisationseinheit, boolean aktiv, Set<AppRolle> rollen,
-                                long version) {
+                                long version, Long vermittlerId) {
         static BenutzerSicht von(Benutzer b) {
             return new BenutzerSicht(b.getId(), b.getKennung(), b.getName(), b.getEmail(), b.getTelefon(),
-                    b.getTarifrolle(), b.getOrganisationseinheit(), b.isAktiv(), b.getRollen(), b.getVersion());
+                    b.getTarifrolle(), b.getOrganisationseinheit(), b.isAktiv(), b.getRollen(), b.getVersion(),
+                    b.getVermittlerId());
         }
     }
 
     /** @param passwort nur beim Anlegen oder zum Zuruecksetzen; leer = unveraendert */
     public record BenutzerDaten(String kennung, String name, String email, String telefon, String tarifrolle,
                                 String organisationseinheit, Boolean aktiv, Set<AppRolle> rollen, String passwort,
-                                Long version) {
+                                Long version, Long vermittlerId) {
     }
 
     public record RolleInfo(String name, String beschreibung) {
@@ -108,6 +113,7 @@ public class BenutzerController {
         b.setOrganisationseinheit(leer(d.organisationseinheit()));
         b.setAktiv(d.aktiv() == null || d.aktiv());
         b.setRollen(d.rollen() == null ? Set.of() : d.rollen());
+        dashboardRollenPruefen(b, d.vermittlerId());
         if (d.passwort() != null && !d.passwort().isBlank()) {
             if (d.passwort().length() < 8) {
                 throw new Fehler.Unzulaessig("Das Passwort muss mindestens 8 Zeichen haben.");
@@ -115,6 +121,30 @@ public class BenutzerController {
             b.setPasswortHash(verschluesselung.encode(d.passwort()));
         } else if (b.getPasswortHash() == null) {
             throw new Fehler.Unzulaessig("Passwort fehlt");
+        }
+    }
+
+    /**
+     * Fuehrung und Agentur sehen nur Dashboards. Damit die Einschraenkung greift, lassen sie sich nicht mit anderen
+     * Rollen kombinieren, und die Zuordnung (RD/VD bzw. Vermittler) ist Pflicht.
+     */
+    private void dashboardRollenPruefen(Benutzer b, Long vermittlerId) {
+        boolean fuehrung = b.getRollen().contains(AppRolle.FUEHRUNG);
+        boolean agentur = b.getRollen().contains(AppRolle.AGENTUR);
+        if ((fuehrung || agentur) && b.getRollen().size() > 1) {
+            throw new Fehler.Unzulaessig("Die Rollen „Führung“ und „Agentur“ sehen nur Kennzahlen und lassen sich "
+                    + "nicht mit anderen Rollen kombinieren.");
+        }
+        if (fuehrung && b.getOrganisationseinheit() == null) {
+            throw new Fehler.Unzulaessig("Für die Rolle „Führung“ bitte die RD/VD angeben.");
+        }
+        if (agentur) {
+            if (vermittlerId == null || vermittler.findById(vermittlerId).isEmpty()) {
+                throw new Fehler.Unzulaessig("Für die Rolle „Agentur“ bitte den Vermittler auswählen.");
+            }
+            b.setVermittlerId(vermittlerId);
+        } else {
+            b.setVermittlerId(null);
         }
     }
 

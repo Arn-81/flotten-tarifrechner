@@ -15,12 +15,14 @@ Excel-Ablage auf dem Laufwerk, den Outlook-Entwurf aus dem Core-Add-in und die I
 | `flotte-app` · `dokumente` | Angebots-PDF (Übersicht aller Angebote + Beiträge je Fahrzeug) und Beitragsblatt (Angebotstabelle), Thymeleaf + OpenHTMLtoPDF, Ablage in der Datenbank mit SHA-256 | ANG-02, ANG-04 |
 | `flotte-app` · `kommunikation` | Angebotsmail je Vertriebsweg, Anlagenregeln, Vorschau vor Versand, Versandnachweis, gemeinsamer `Postausgang` (DATEI/TEST/ECHT) | ANG-01 bis 06, MAIL-04, MAIL-07 |
 | `flotte-app` · `sanierung` | Sanierung und Beitragsanpassung: AKK-Import, Maßnahmen, Vermittlermails, Rückmeldungen (auch per Link), Fristen, Export für Bot Sandra/Host. Siehe [Sanierung](sanierung.md) | – |
+| `flotte-app` · `reporting` | Kennzahlen und Dashboards für Anfragen und Sanierung, Rollen Führungskraft und Agentur, Drilldown, Excel-Export, Budgetpflege. Siehe [Reporting](reporting.md) | REP-01, REP-02 |
 
 ## Rollen
 
 * **Anwendungsrollen** (`AppRolle`): `LESEN`, `SACHBEARBEITUNG` (Anfragen/Angebote bearbeiten, rechnen, versenden),
   `STAMMDATEN`, `ADMIN` (Benutzer), `SANIERUNG` (Modul Sanierung/BAP), `BOT` (nur Bot-Schnittstelle
-  `/api/bot/**`, HTTP Basic). Mehrere je Benutzer möglich.
+  `/api/bot/**`, HTTP Basic). Mehrere je Benutzer möglich. Dazu die reinen Dashboard-Rollen `FUEHRUNG`
+  (eigene RD/VD) und `AGENTUR` (eigener Vermittler), siehe [Reporting](reporting.md).
 * **Tarifrolle**: genau eine je Benutzer (`vertrieb`, `underwriter`, `underwriter-eng`, `backoffice`, `supervisor`
   aus `tarifrechner.rollen`). Sie bestimmt die Rechte im Rechner (Nachlassgrenzen usw.). Die Oberfläche kann sie
   nicht mehr wählen; der Server nimmt sie aus der Anmeldung. Damit entfallen die fest codierten User-ID-Listen.

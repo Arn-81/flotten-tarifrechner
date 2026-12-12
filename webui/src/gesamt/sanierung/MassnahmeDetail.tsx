@@ -3,6 +3,7 @@ import { euro } from "../../format";
 import { datum, Meldungen, ZahlEingabe, zeitpunkt } from "../hilfen";
 import { AppFehler, fehlerText, holen, senden } from "../schnittstelle";
 import { gehe } from "../Shell";
+import { MassnahmeBudgetKarte } from "./Budget";
 import { standKlasse } from "./Sanierung";
 import { KUENDIGUNGSARTEN, RUECKMELDUNGEN, type Auswahl, type Detail, type VarianteDaten, type Werte } from "./typen";
 
@@ -196,6 +197,7 @@ export default function MassnahmeDetail({ id }: { id: number }) {
               </div>
             </section>
           </details>
+          <MassnahmeBudgetKarte id={id} />
         </div>
 
         <div>

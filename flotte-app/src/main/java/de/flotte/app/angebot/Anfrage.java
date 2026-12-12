@@ -59,6 +59,10 @@ public class Anfrage {
     @Column(name = "closing_nachlass")
     private BigDecimal closingNachlass;
     private BigDecimal angebotspreis;
+    /** Grund, wenn das Angebot verloren ging oder wir abgelehnt haben (Gewinn-/Verlustanalyse, Idee 5). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ergebnis_grund")
+    private Ergebnisgrund ergebnisGrund;
     @Column(name = "weiterleitung_ku_am")
     private LocalDate weiterleitungKuAm;
     @Column(name = "bemerkung_oeffentlich")
@@ -122,6 +126,8 @@ public class Anfrage {
     public void setClosingNachlass(BigDecimal c) { this.closingNachlass = c; }
     public BigDecimal getAngebotspreis() { return angebotspreis; }
     public void setAngebotspreis(BigDecimal a) { this.angebotspreis = a; }
+    public Ergebnisgrund getErgebnisGrund() { return ergebnisGrund; }
+    public void setErgebnisGrund(Ergebnisgrund g) { this.ergebnisGrund = g; }
     public LocalDate getWeiterleitungKuAm() { return weiterleitungKuAm; }
     public void setWeiterleitungKuAm(LocalDate w) { this.weiterleitungKuAm = w; }
     public String getBemerkungOeffentlich() { return bemerkungOeffentlich; }

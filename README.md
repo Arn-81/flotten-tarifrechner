@@ -11,7 +11,7 @@ Tech-Stack Kap. 11).
 | `tarifkern` | Reine Java-Bibliothek (ohne UI, ohne Spring): Formel-Engine für die Excel-Formeln, wörtlicher Port des VBA-Moduls `Modul1`, Tarifdaten als versionierte Daten, fachliche API (`Tarifkern`, `Flottenanfrage`, `Ergebnis`, `FeldKatalog`) |
 | `tarifkern-web` | REST-Schnittstelle des Rechenkerns als Bibliothek (genutzt vom Service und von der Gesamtanwendung) |
 | `tarifkern-service` | Eigenständiger Rechner: Spring Boot 4 REST-Service, konfigurierbare Rollen, liefert die Oberfläche aus |
-| `flotte-app` | **Gesamtanwendung „Flotte“**: Datenbank, Anmeldung, Rollen, Stammdaten, Anfragen und Angebote mit Alternativen, Angebots-PDF, Mailversand, Modul Sanierung/Beitragsanpassung. Siehe [Gesamtanwendung](docs/gesamtanwendung.md) und [Sanierung](docs/sanierung.md) |
+| `flotte-app` | **Gesamtanwendung „Flotte“**: Datenbank, Anmeldung, Rollen, Stammdaten, Anfragen und Angebote mit Alternativen, Angebots-PDF, Mailversand, Modul Sanierung/Beitragsanpassung, Kennzahlen und Dashboards. Siehe [Gesamtanwendung](docs/gesamtanwendung.md), [Sanierung](docs/sanierung.md) und [Reporting](docs/reporting.md) |
 | `webui` | React/TypeScript-Oberfläche (Vite) für beide: eigenständiger Rechner oder Gesamtanwendung, je nach Server |
 | `tools/tarifdaten` | Extraktion der Tarifdaten aus dem Excel (`extract_tarifdaten.py`) |
 | `tools/golden` | Golden-Master-Harness: lässt die Original-Makros in LibreOffice laufen und schreibt Referenzergebnisse |
@@ -79,5 +79,7 @@ Identitätsdienst wählt die Oberfläche die Rolle selbst; das ist nur für Test
   Alternativangebot über den Kern, PDFs, Mail an ein Test-Postfach (GreenMail), Status, Sperren, Audit.
 * `SanierungTest`: Modul Sanierung Ende-zu-Ende: Rechte, AKK-Import (prüfen/übernehmen, Konflikte, Prozent als
   Bruch), Aktionsmail mit Rückmelde-Link, Fristen mit Erinnerung und Kündigung, Bot-Export als Datei und per REST.
+* `ReportingTest`: Kennzahlen und Dashboards: jede Zahl passt zu ihren Vorgängen (Drilldown), Sichten von
+  Führungskraft und Agentur, Excel im Layout der bisherigen Auswertung, Budgetpflege, Absagegrund.
 
 Testfälle enthalten keine Personendaten.

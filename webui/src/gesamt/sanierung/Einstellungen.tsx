@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Meldungen } from "../hilfen";
 import { fehlerText, holen, senden } from "../schnittstelle";
+import { VertriebsbudgetKarte } from "./Budget";
 import type { Einstellungen as Daten, GrundDaten, RegelDaten, RundeDaten } from "./typen";
 
 /** Was sich je Jahr ändert: Fristen, Absender, Gründe-Katalog und Vorlauf für den Bot. */
@@ -69,6 +70,8 @@ export default function Einstellungen() {
         </div>
         <div className="knoepfe links"><button className="haupt" onClick={() => versuch("Aktionsrunde gespeichert.", () => senden("PUT", "/api/sanierung/einstellungen/runde", runde))}>Speichern</button></div>
       </section>
+
+      <VertriebsbudgetKarte jahr={runde.jahr} />
 
       <section className="karte">
         <div className="karte-kopf">

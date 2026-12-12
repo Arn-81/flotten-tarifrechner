@@ -130,10 +130,16 @@ public class AnfrageController {
                                 LocalDateTime angelegtAm, String angelegtVon, LocalDateTime geaendertAm,
                                 String geaendertVon, List<String> hinweise, List<HistorieZeile> historie,
                                 List<AngebotZeile> angebote, List<DokumentZeile> dokumente,
-                                List<NachrichtZeile> nachrichten) {
+                                List<NachrichtZeile> nachrichten, String ergebnisGrund,
+                                String ergebnisGrundBezeichnung) {
     }
 
-    public record StatusWechsel(AnfrageStatus status, String bemerkung, Long version) {
+    /** Auswahl fuer den Grund bei verlorenem bzw. nicht abgegebenem Angebot (Gewinn-/Verlustanalyse). */
+    public record GrundWahl(String name, String bezeichnung, List<String> status) {
+    }
+
+    /** @param ergebnisGrund optional, nur bei „Vom Kunden abgelehnt“ und „Kein Angebot“ */
+    public record StatusWechsel(AnfrageStatus status, String bemerkung, Long version, Ergebnisgrund ergebnisGrund) {
     }
 
     public record AngebotDetail(AngebotZeile angebot, Flottenanfrage eingabe, Bestaetigungen bestaetigungen,
@@ -155,6 +161,13 @@ public class AnfrageController {
     @GetMapping("/anfragestatus")
     public List<StatusInfo> statuswerte() {
         return Arrays.stream(AnfrageStatus.values()).map(StatusInfo::von).toList();
+    }
+
+    @GetMapping("/ergebnisgruende")
+    public List<GrundWahl> ergebnisgruende() {
+        return Arrays.stream(Ergebnisgrund.values()).map(g -> new GrundWahl(g.name(), g.bezeichnung(),
+                (g.status() == null ? List.of(AnfrageStatus.NICHT_ANGENOMMEN, AnfrageStatus.ABGABE_ABGELEHNT)
+                        : List.of(g.status())).stream().map(Enum::name).toList())).toList();
     }
 
     @GetMapping("/anfragen")
@@ -194,7 +207,7 @@ public class AnfrageController {
     @PostMapping("/anfragen/{id}/status")
     @PreAuthorize(SCHREIBEN)
     public AnfrageDetail status(@PathVariable Long id, @RequestBody StatusWechsel w) {
-        return detailVon(anfragen.statusWechseln(id, w.status(), w.bemerkung(), w.version()));
+        return detailVon(anfragen.statusWechseln(id, w.status(), w.bemerkung(), w.version(), w.ergebnisGrund()));
     }
 
     @GetMapping("/anfragen/{id}/audit")
@@ -263,6 +276,8 @@ public class AnfrageController {
                                 h.getBemerkung())).toList(),
                 angebote.zurAnfrage(a.getId()).stream().map(AngebotZeile::von).toList(),
                 dokumente.findByAnfrageIdOrderByIdDesc(a.getId()).stream().map(DokumentZeile::von).toList(),
-                nachrichten.findByAnfrageIdOrderByIdDesc(a.getId()).stream().map(NachrichtZeile::von).toList());
+                nachrichten.findByAnfrageIdOrderByIdDesc(a.getId()).stream().map(NachrichtZeile::von).toList(),
+                a.getErgebnisGrund() == null ? null : a.getErgebnisGrund().name(),
+                a.getErgebnisGrund() == null ? null : a.getErgebnisGrund().bezeichnung());
     }
 }
