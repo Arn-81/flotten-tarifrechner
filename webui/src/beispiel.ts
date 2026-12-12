@@ -50,3 +50,12 @@ export const beispiel: Flottenanfrage = {
   bestandsstrukturJeJahr: [],
   migrationsnachlaesse: [],
 };
+
+/** Leere Eingabe: Proberechnung und „Neu / Felder leeren“ starten hiermit (Vorgaben des Rechners gelten). */
+export const leereEingabe = (): Flottenanfrage => ({
+  gesamtFlotte: {},
+  fahrzeuge: [],
+  bestandsstruktur: null,
+  bestandsstrukturJeJahr: [],
+  migrationsnachlaesse: [],
+});

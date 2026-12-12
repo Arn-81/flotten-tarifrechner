@@ -175,6 +175,14 @@ public class AngebotDienst {
         return kopfdatenSetzen(leer, a, true);
     }
 
+    /** Vorlage aus einer Proberechnung (siehe {@link AnfrageController#vorlageAusProbe}). */
+    public Flottenanfrage vorlageAus(Long anfrageId, Flottenanfrage probe) {
+        if (probe == null || probe.gesamtFlotte() == null) {
+            throw new Fehler.Unzulaessig("Rechner-Eingabe fehlt");
+        }
+        return kopfdatenSetzen(probe, anfragen.laden(anfrageId), true);
+    }
+
     public Flottenanfrage eingabe(Angebot ang) {
         return json.readValue(ang.getEingabe(), Flottenanfrage.class);
     }

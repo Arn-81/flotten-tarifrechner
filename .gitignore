@@ -16,3 +16,4 @@ daten-migration/
 flotte-app/daten-migration/
 *.accdb
 *.mdb
+flotte.beenden-schluessel

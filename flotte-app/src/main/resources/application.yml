@@ -1,7 +1,10 @@
-# Gesamtanwendung „Flotte“. Standard: lokaler Betrieb ohne Installation (H2-Datei unter ./daten,
+# Gesamtanwendung „Flotte“. WRITE_DELAY=0: jede Speicherung sofort auf die Platte (auch ein hartes Beenden verliert
+# nichts); sauber beenden mit tools/betrieb/beenden.ps1 oder als Admin unter „Betrieb“.
+# Standard: lokaler Betrieb ohne Installation (H2-Datei unter ./daten,
 # Mails als .eml-Dateien unter ./daten/postausgang). Profil „postgres“: PostgreSQL + Mailpit (docker-compose.yml).
 server:
   port: 8080
+  shutdown: graceful   # laufende Anfragen beim Beenden noch fertig bearbeiten
   servlet:
     session:
       timeout: 8h
@@ -10,7 +13,7 @@ spring:
   application:
     name: flotte
   datasource:
-    url: jdbc:h2:file:./daten/flotte;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./daten/flotte;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=TRUE;WRITE_DELAY=0
     username: flotte
     password: flotte
   jpa:
@@ -121,7 +124,7 @@ spring:
     activate:
       on-profile: migration
   datasource:
-    url: ${FLOTTE_MIGRATION_DB_URL:jdbc:h2:file:./daten-migration/flotte;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=TRUE}
+    url: ${FLOTTE_MIGRATION_DB_URL:jdbc:h2:file:./daten-migration/flotte;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=TRUE;WRITE_DELAY=0}
 flotte:
   start:
     demo-daten: false

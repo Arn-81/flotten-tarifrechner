@@ -50,6 +50,8 @@ public class Sicherheit {
     SecurityFilterChain sicherheitsKette(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/api/sitzung", "/api/anmeldung").permitAll()
+                        // Sauberes Beenden per Skript: prueft selbst Schluessel und Herkunft (siehe Beenden)
+                        .requestMatchers(Beenden.PFAD_LOKAL).permitAll()
                         // Rueckmelde-Link fuer Vermittler (Zugang nur ueber den nicht erratbaren Schluessel)
                         .requestMatchers("/api/oeffentlich/**").permitAll()
                         // Fuehrung und Agentur sehen nur die Dashboards (rollenbasierte Sicht, siehe docs/reporting.md)
@@ -57,7 +59,7 @@ public class Sicherheit {
                         .requestMatchers("/api/**").access(AuthorizationManagers.allOf(
                                 AuthenticatedAuthorizationManager.authenticated(), ohneNurDashboardRolle()))
                         .anyRequest().permitAll())
-                .csrf(c -> c.spa())
+                .csrf(c -> c.spa().ignoringRequestMatchers(Beenden.PFAD_LOKAL))
                 .formLogin(f -> f.loginProcessingUrl("/api/anmeldung")
                         .usernameParameter("kennung").passwordParameter("passwort")
                         .successHandler((req, res, auth) -> res.setStatus(HttpStatus.NO_CONTENT.value()))

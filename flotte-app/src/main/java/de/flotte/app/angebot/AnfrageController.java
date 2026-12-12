@@ -225,6 +225,15 @@ public class AnfrageController {
         return angebote.vorlage(id);
     }
 
+    /**
+     * Vorlage aus einer Proberechnung: deren Eingaben, ergaenzt um die Kopfdaten der Anfrage (Flottenname,
+     * Rahmenpolice, Vermittler; leere Felder aus der Anfrage vorbelegt). Gespeichert wird erst beim Rechnen.
+     */
+    @PostMapping("/anfragen/{id}/rechner-vorlage")
+    public Flottenanfrage vorlageAusProbe(@PathVariable Long id, @RequestBody Flottenanfrage probe) {
+        return angebote.vorlageAus(id, probe);
+    }
+
     @PostMapping("/anfragen/{id}/angebote")
     @PreAuthorize(SCHREIBEN)
     public RechenAntwort rechnen(@PathVariable Long id, @RequestBody AngebotDienst.Auftrag auftrag) {

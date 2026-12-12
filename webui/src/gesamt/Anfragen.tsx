@@ -4,6 +4,7 @@ import AnfrageFormular, { LEERE_ANFRAGE } from "./AnfrageFormular";
 import { datum, Meldungen, klickZeile } from "./hilfen";
 import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
 import { gehe } from "./Shell";
+import { NeueRechnungKnopf } from "./NeueRechnung";
 import { Legende, StatusMarke } from "./StatusBereich";
 import type { AnfrageDaten, AnfrageDetail, AnfrageZeile, Phase, Sitzung } from "./typen";
 
@@ -37,7 +38,7 @@ function sortwert(z: AnfrageZeile, s: Spalte): string | number {
   return v === null || v === undefined ? "" : v;
 }
 
-export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung; neu?: boolean }) {
+export default function Anfragen({ sitzung, neu: neuStart, danachRechnen }: { sitzung: Sitzung; neu?: boolean; danachRechnen?: string | null }) {
   const [zeilen, setZeilen] = useState<AnfrageZeile[] | null>(null);
   const [phase, setPhase] = useState<Phase | "">("");
   const [suche, setSuche] = useState("");
@@ -60,7 +61,8 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
     setFehler(null);
     try {
       const a = await senden<AnfrageDetail>("POST", "/api/anfragen", neu);
-      gehe(`anfragen/${a.id}`);
+      // Aus „Neue Rechnung“: direkt weiter in den Rechner (ggf. mit den Eingaben der Proberechnung)
+      gehe(danachRechnen ? `anfragen/${a.id}/rechnen${danachRechnen === "probe" ? "?aus=probe" : ""}` : `anfragen/${a.id}`);
     } catch (e) {
       setFehler({ text: fehlerText(e), meldungen: e instanceof AppFehler ? e.meldungen : [] });
     }
@@ -72,17 +74,19 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
         <h2>Anfragen</h2>
         <input aria-label="Anfragen durchsuchen" placeholder="Suche: Rahmenpolice, Flotte, Vermittler" value={suche} onChange={(e) => setSuche(e.target.value)} size={36} />
         <span className="luecke" />
+        {!neu && <NeueRechnungKnopf schreiben={schreiben} />}
         {schreiben && !neu && <button className="haupt" onClick={() => setNeu({ ...LEERE_ANFRAGE })}>Neue Anfrage</button>}
       </div>
 
       {neu && (
         <section className="karte">
           <h3>Neue Anfrage</h3>
+          {danachRechnen && <p className="leise">Nach dem Anlegen geht es direkt in den Rechner{danachRechnen === "probe" ? ", mit den Eingaben der Proberechnung" : ""}.</p>}
           <AnfrageFormular daten={neu} onChange={setNeu} neu />
           <Meldungen fehler={fehler?.text ?? null} meldungen={fehler?.meldungen} />
           <div className="knoepfe">
             <button onClick={() => { setNeu(null); setFehler(null); }}>Abbrechen</button>
-            <button className="haupt" onClick={anlegen}>Anlegen</button>
+            <button className="haupt" onClick={anlegen}>{danachRechnen ? "Anlegen und rechnen" : "Anlegen"}</button>
           </div>
         </section>
       )}
@@ -112,6 +116,7 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
                   </th>
                 );
               })}
+              {schreiben && <th><span className="sr-only">Aktion</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -127,10 +132,19 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
                 <td className="betrag">{z.anzahlFlottenrisiken ?? ""}</td>
                 <td className="betrag">{euro(z.angebotspreis)}</td>
                 <td className="nowrap" title={z.zustaendig ?? undefined}>{z.zustaendigName ?? z.zustaendig}</td>
+                {schreiben && (
+                  <td className="aktion">
+                    {!z.status.abschliessend && (
+                      <button className="klein-knopf" title={`Angebot für ${z.flottenname} rechnen (wird gespeichert)`}
+                        onClick={(e) => { e.stopPropagation(); gehe(`anfragen/${z.id}/rechnen`); }}
+                        onKeyDown={(e) => e.stopPropagation()}>Rechnen</button>
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
             {zeilen && zeilen.filter((z) => !phase || z.status.phase === phase).length === 0 && (
-              <tr><td colSpan={10} className="leer">Keine Anfragen gefunden.</td></tr>
+              <tr><td colSpan={schreiben ? 11 : 10} className="leer">Keine Anfragen gefunden.</td></tr>
             )}
           </tbody>
         </table>
