@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { zahlZeigen } from "../../format";
 
 /** Kategorische Farben in fester Reihenfolge (farbfehlsichtig geprüft), höchstens drei Reihen je Diagramm. */
@@ -39,6 +39,7 @@ export function Linien(props: {
   const y = (v: number) => rand.o + innenH - (v / oben) * innenH;
   const [aktiv, setAktiv] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const verlaufId = useId().replace(/:/g, "");
 
   const ticks: number[] = [];
   for (let t = 0; t <= oben; t += schritt) ticks.push(t);
@@ -73,41 +74,62 @@ export function Linien(props: {
           onClick={() => aktiv !== null && props.onWahl?.(aktiv)}
           style={{ cursor: props.onWahl ? "pointer" : "default" }}
         >
+          <defs>
+            {!saeule && reihen.map((r, k) => (
+              <linearGradient key={r.name} id={`${verlaufId}-${k}`} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" style={{ stopColor: REIHENFARBEN[k], stopOpacity: reihen.length > 1 ? 0.14 : 0.24 }} />
+                <stop offset="1" style={{ stopColor: REIHENFARBEN[k], stopOpacity: 0 }} />
+              </linearGradient>
+            ))}
+          </defs>
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={rand.l} x2={breite - rand.r} y1={y(t)} y2={y(t)} style={{ stroke: "var(--diagramm-gitter)" }} />
-              <text x={rand.l - 6} y={y(t) + 4} textAnchor="end" className="achse">{zahlZeigen(t)}</text>
+              <line x1={rand.l} x2={breite - rand.r} y1={y(t)} y2={y(t)} className={t === 0 ? "grundlinie" : "gitter"} />
+              <text x={rand.l - 8} y={y(t) + 4} textAnchor="end" className="achse">{zahlZeigen(t)}</text>
             </g>
           ))}
           {achse.map((a, i) => i % beschriftungAlle === 0 && (
             <text key={a + i} x={x(i)} y={hoehe - 6} textAnchor="middle" className="achse">{a}</text>
           ))}
-          {aktiv !== null && saeule && <rect x={x(aktiv) - band / 2} y={rand.o} width={band} height={innenH} style={{ fill: "var(--diagramm-wahl)" }} />}
-          {aktiv !== null && !saeule && <line x1={x(aktiv)} x2={x(aktiv)} y1={rand.o} y2={rand.o + innenH} style={{ stroke: "var(--diagramm-hilfslinie)" }} strokeDasharray="3 3" />}
+          {aktiv !== null && saeule && <rect x={x(aktiv) - band / 2 + 2} y={rand.o} width={band - 4} height={innenH} rx={8} className="auswahl" />}
+          {aktiv !== null && !saeule && <line x1={x(aktiv)} x2={x(aktiv)} y1={rand.o} y2={rand.o + innenH} className="hilfslinie" />}
           {saeule && reihen.map((r, k) => {
-            const b = (band * 0.76) / reihen.length;
+            const gruppe = band * 0.7;
+            const b = gruppe / reihen.length;
+            const w = Math.max(2, b - Math.min(3, b * 0.18));
             return (
-              <g key={r.name}>
-                {r.werte.map((v, i) => (
-                  <rect key={i} x={x(i) - (band * 0.76) / 2 + k * b} y={y(v)} width={Math.max(1, b - 1)} height={Math.max(0, rand.o + innenH - y(v))} style={{ fill: REIHENFARBEN[k] }} rx={1} />
-                ))}
+              <g key={r.name} style={{ fill: REIHENFARBEN[k] }}>
+                {r.werte.map((v, i) => {
+                  const h = Math.max(0, rand.o + innenH - y(v));
+                  if (h <= 0) return null;
+                  return (
+                    <path
+                      key={i}
+                      className={`saeule${aktiv !== null && aktiv !== i ? " gedimmt" : ""}`}
+                      style={{ animationDelay: `${i * 18 + k * 40}ms` }}
+                      d={saeulenPfad(x(i) - gruppe / 2 + k * b, y(v), w, h, Math.min(4, w / 2))}
+                    />
+                  );
+                })}
               </g>
             );
           })}
-          {!saeule && reihen.map((r, k) => (
-            <g key={r.name}>
-              <polyline
-                fill="none"
-                style={{ stroke: REIHENFARBEN[k] }}
-                strokeWidth={2}
-                strokeLinejoin="round"
-                points={r.werte.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
-              />
-              {aktiv !== null && (
-                <circle cx={x(aktiv)} cy={y(r.werte[aktiv] ?? 0)} r={4.5} style={{ fill: REIHENFARBEN[k], stroke: "var(--karte)" }} strokeWidth={2} />
-              )}
-            </g>
-          ))}
+          {!saeule && reihen.map((r, k) => {
+            const punkte = r.werte.map((v, i) => [x(i), y(v)] as [number, number]);
+            const linie = glattePfad(punkte);
+            const boden = rand.o + innenH;
+            return (
+              <g key={r.name}>
+                {punkte.length > 1 && (
+                  <path className="flaeche" d={`${linie} L${punkte[punkte.length - 1][0]},${boden} L${punkte[0][0]},${boden} Z`} style={{ fill: `url(#${verlaufId}-${k})` }} />
+                )}
+                <path className="linie" d={linie} pathLength={1} style={{ stroke: REIHENFARBEN[k], animationDelay: `${k * 80}ms` }} />
+                {aktiv !== null && (
+                  <circle cx={x(aktiv)} cy={y(r.werte[aktiv] ?? 0)} r={5} className="punkt" style={{ fill: REIHENFARBEN[k] }} />
+                )}
+              </g>
+            );
+          })}
         </svg>
         {aktiv !== null && (
           <div
@@ -127,6 +149,35 @@ export function Linien(props: {
       </div>
     </div>
   );
+}
+
+/** Säule mit oben abgerundeten Ecken (unten gerade auf der Grundlinie). */
+function saeulenPfad(x: number, y: number, w: number, h: number, r: number): string {
+  const rr = Math.min(r, h);
+  return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;
+}
+
+/** Weiche Linie durch alle Punkte ohne Überschwingen (monotone kubische Interpolation, Fritsch-Carlson). */
+function glattePfad(p: [number, number][]): string {
+  if (p.length === 0) return "";
+  if (p.length < 3) return "M" + p.map(([a, b]) => `${a},${b}`).join("L");
+  const n = p.length;
+  const d: number[] = [];
+  for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  const m: number[] = [d[0]];
+  for (let i = 1; i < n - 1; i++) m.push(d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2);
+  m.push(d[n - 2]);
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], q = a * a + b * b;
+    if (q > 9) { const t = 3 / Math.sqrt(q); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  let pfad = `M${p[0][0]},${p[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (p[i + 1][0] - p[i][0]) / 3;
+    pfad += `C${p[i][0] + h},${p[i][1] + m[i] * h} ${p[i + 1][0] - h},${p[i + 1][1] - m[i + 1] * h} ${p[i + 1][0]},${p[i + 1][1]}`;
+  }
+  return pfad;
 }
 
 function feineSkala(max: number): number {
