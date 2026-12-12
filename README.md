@@ -16,6 +16,8 @@ Tech-Stack Kap. 11).
 | `tools/tarifdaten` | Extraktion der Tarifdaten aus dem Excel (`extract_tarifdaten.py`) |
 | `tools/golden` | Golden-Master-Harness: lässt die Original-Makros in LibreOffice laufen und schreibt Referenzergebnisse |
 
+**Benutzerhandbuch:** [Grundhandbuch und Rollenhandbücher](docs/handbuch/README.md)
+
 Weitere Dokumente: [Architektur](docs/architektur.md) · [Golden-Master-Verfahren](docs/golden-master.md) ·
 [Abweichungen zum Original](docs/abweichungen.md) · [Offene Punkte](docs/offene-punkte.md) ·
 [Datenmigration aus Access](docs/migration.md)
