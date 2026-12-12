@@ -4,7 +4,7 @@ import { datum, Meldungen, ZahlEingabe, zeitpunkt } from "../hilfen";
 import { AppFehler, fehlerText, holen, senden } from "../schnittstelle";
 import { gehe } from "../Shell";
 import { MassnahmeBudgetKarte } from "./Budget";
-import { standKlasse } from "./Sanierung";
+import { StandMarke } from "./Sanierung";
 import { KUENDIGUNGSARTEN, RUECKMELDUNGEN, type Auswahl, type Detail, type VarianteDaten, type Werte } from "./typen";
 
 const PHASEN = [
@@ -82,7 +82,7 @@ export default function MassnahmeDetail({ id }: { id: number }) {
       <div className="seitenkopf">
         <a href="#/sanierung/liste" className="leise">← Maßnahmen</a>
         <h2>{d.kopf.rahmenpolice} · {d.kopf.kunde}</h2>
-        <span className={`status ${standKlasse(d.kopf.status)}`}>{d.kopf.status}</span>
+        <StandMarke status={d.kopf.status} />
         {d.kopf.kuendigung && <span className="marke-klein">Kündigung</span>}
         <span className="luecke" />
         <span className="leise">{d.kopf.aktion} {d.jahr}</span>

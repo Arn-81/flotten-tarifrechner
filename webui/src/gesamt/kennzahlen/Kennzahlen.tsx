@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { euro, prozentZeigen, zahlZeigen } from "../../format";
-import { datum, Meldungen } from "../hilfen";
+import { datum, Meldungen, klickZeile } from "../hilfen";
 import { fehlerText, holen } from "../schnittstelle";
 import { gehe } from "../Shell";
-import { standKlasse } from "../sanierung/Sanierung";
+import { StandMarke } from "../sanierung/Sanierung";
 import AnbahnungSicht from "./AnbahnungSicht";
 import SanierungSicht from "./SanierungSicht";
 import type { AnfrageVorgang, Auswahl, Kachel, MassnahmeVorgang, Sicht, SichtInfo } from "./typen";
@@ -91,7 +91,7 @@ export default function Kennzahlen({ teile }: { teile: string[] }) {
           </div>
         )}
         <span className="luecke" />
-        <a className="knopf haupt" href={`${API[aktiverBereich]}/excel?${abfrage(filter, aktiverBereich)}`} download title={`${excelName} als Excel-Datei, im Aufbau der bisherigen Excel-Berichte`}>
+        <a className="knopf" href={`${API[aktiverBereich]}/excel?${abfrage(filter, aktiverBereich)}`} download title={`${excelName} als Excel-Datei, im Aufbau der bisherigen Excel-Berichte`}>
           Als Excel herunterladen
         </a>
       </div>
@@ -291,7 +291,7 @@ export function AnfrageTabelle(props: { liste: AnfrageVorgang[]; sicht: Sicht; o
         </thead>
         <tbody>
           {liste.map((v) => (
-            <tr key={v.id} className={klickbar ? "klickbar" : ""} onClick={() => klickbar && props.onOeffnen!(v.id)}>
+            <tr key={v.id} {...klickZeile(() => props.onOeffnen!(v.id), !!klickbar)}>
               <td>{v.flottenname}<div className="klein leise">{kurz ? v.vermittler : v.rahmenpolice}</div></td>
               {!kurz && <td className="klein">{v.vermittler}</td>}
               {!kurz && <td className="klein">{v.organisation}</td>}
@@ -344,12 +344,12 @@ function MassnahmeTabelle(props: { liste: MassnahmeVorgang[]; sicht: Sicht; onOe
         </thead>
         <tbody>
           {liste.map((v) => (
-            <tr key={v.id} className={sicht.detailLinks ? "klickbar" : ""} onClick={() => props.onOeffnen(v.id)}>
+            <tr key={v.id} {...klickZeile(() => props.onOeffnen(v.id))} className={sicht.detailLinks ? "klickbar" : ""}>
               <td>{v.kunde}<div className="klein leise">{v.rahmenpolice}</div></td>
               <td className="klein">{v.vermittler}</td>
               <td className="klein">{v.organisation}</td>
               <td className="klein">{v.aktion}</td>
-              <td><span className={`status ${standKlasse(v.status)}`}>{v.status}</span>{v.kuendigung && <span className="marke-klein">Kündigung</span>}</td>
+              <td><StandMarke status={v.status} />{v.kuendigung && <span className="marke-klein">Kündigung</span>}</td>
               <td className="klein">
                 {v.antwort ?? (v.frist ? <>Frist {datum(v.frist)}{v.tageBisFrist !== null && v.tageBisFrist < 0 && <span className="rot"> · abgelaufen</span>}</> : "")}
               </td>

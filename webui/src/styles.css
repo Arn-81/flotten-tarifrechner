@@ -1,16 +1,48 @@
+/*
+ * Design-Tokens der Gesamtanwendung (Entscheidungen vom 12.12.2026, angelehnt an wuerttembergische.de):
+ * Aktionsfarbe Petrol, Orange-Rot nur als Markenakzent (Logo, aktive Navigation), Schwarz/Grau für Text und Linien.
+ * Hausschrift WWType, sobald Lizenz und Dateien vorliegen (siehe gesamt/gesamt.css, @font-face). Bis dahin greift
+ * die lokal ausgelieferte, frei lizenzierte Source Sans 3.
+ */
+@font-face { font-family: "Source Sans 3"; font-weight: 400; font-display: swap; src: url("/fonts/source-sans-3-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 600; font-display: swap; src: url("/fonts/source-sans-3-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 700; font-display: swap; src: url("/fonts/source-sans-3-latin-700-normal.woff2") format("woff2"); }
 :root {
-  --rand: #d0d5dc;
-  --flaeche: #f5f6f8;
-  --text: #1f2933;
-  --leise: #5f6b7a;
-  --akzent: #a3122a;
-  --akzent-hell: #f8e7ea;
+  /* Farben: Marke, Aktion, Text, Flächen */
+  --marke: #f84914;            /* Logo-Orange-Rot: nur Akzent, nie als Knopf- oder Textfarbe */
+  --aktion: #007a8c;           /* Petrol: Hauptknöpfe, Links, Fokus-Umrandung von Zweitknöpfen (5,1 : 1 auf Weiß) */
+  --aktion-dunkel: #00606e;
+  --aktion-hell: #e8f5f6;
+  --aktion-flaeche: #f3fafa;
+  --text: #111111;
+  --leise: #565f5d;            /* Zweittext: 6,4 : 1 auf Weiß */
+  --rand: #d1d5d5;
+  --rand-leicht: #e6e8e8;
+  --flaeche: #f5f6f6;
+  --fehler: #b3261e;
+  --fehler-hell: #fbe9e7;
+  --fokus: #8c6cad;            /* Fokusrahmen wie auf der Website */
+  /* Alte Namen bleiben als Verweise, damit bestehende Regeln die neuen Farben bekommen */
+  --akzent: var(--aktion);
+  --akzent-hell: var(--aktion-hell);
   --widerspruch: #f4b4b4;
   --ergaenzen: #f6d77a;
   --ggf: #fbefc4;
   --rahmen: #d9c2ee;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  font-size: 14px;
+  /* Schrift: Skala 12 / 14 / 16 / 18 / 24 px */
+  --schrift: "WWType", "Source Sans 3", Helvetica, Arial, sans-serif;
+  --gr-klein: 12px;
+  --gr-text: 14px;
+  --gr-gross: 16px;
+  --gr-titel: 18px;
+  --gr-seite: 24px;
+  --radius: 8px;
+  --radius-klein: 4px;
+  --kopf-hoehe: 56px;
+  --leiste-breite: 216px;
+  font-family: var(--schrift);
+  font-size: var(--gr-text);
+  line-height: 1.45;
   color: var(--text);
 }
 * { box-sizing: border-box; }
@@ -18,12 +50,12 @@ body { margin: 0; background: var(--flaeche); }
 .laden { padding: 3rem; color: var(--leise); }
 header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 0.8rem 1.5rem; background: #fff; border-bottom: 1px solid var(--rand); }
 .titel { display: flex; align-items: center; gap: 0.6rem; }
-h1 { font-size: 1.25rem; margin: 0 0.8rem 0 0; color: var(--akzent); }
+h1 { font-size: var(--gr-titel); margin: 0 0.8rem 0 0; color: var(--akzent); }
 .version { color: var(--leise); }
 .kopf-felder { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: end; }
-.kopf-felder label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--leise); gap: 2px; }
+.kopf-felder label { display: flex; flex-direction: column; font-size: var(--gr-klein); color: var(--leise); gap: 2px; }
 nav { display: flex; gap: 0.3rem; padding: 0.6rem 1.5rem; background: #fff; border-bottom: 1px solid var(--rand); position: sticky; top: 0; z-index: 2; }
-nav button { background: none; border: none; padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer; color: var(--text); font-size: 0.95rem; }
+nav button { background: none; border: none; padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer; color: var(--text); font-size: var(--gr-text); }
 nav button.aktiv { background: var(--akzent-hell); color: var(--akzent); font-weight: 600; }
 nav button:disabled { color: #aab2bd; cursor: default; }
 nav .luecke { flex: 1; }
@@ -31,7 +63,7 @@ button { font: inherit; padding: 0.4rem 0.8rem; border: 1px solid var(--rand); b
 button.haupt, nav button.haupt { background: var(--akzent); color: #fff; border-color: var(--akzent); font-weight: 600; }
 button.haupt:disabled { opacity: 0.6; }
 button.klein { padding: 0 0.4rem; border: none; color: var(--leise); }
-label.datei { position: relative; overflow: hidden; display: inline-block; padding: 0.4rem 0.8rem; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; color: var(--text) !important; font-size: 14px !important; }
+label.datei { position: relative; overflow: hidden; display: inline-block; padding: 0.4rem 0.8rem; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; color: var(--text) !important; font-size: var(--gr-text) !important; }
 label.datei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 input, select { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid var(--rand); border-radius: 4px; background: #fff; }
 input.zahl { text-align: right; width: 7rem; }
@@ -40,7 +72,7 @@ main { padding: 1rem 1.5rem 3rem; max-width: 1500px; }
 .hinweis.ok { background: #e3f4e8; }
 .hinweis.warn { background: #fff4d6; }
 .hinweis.fehler { background: #fde2e2; }
-.legende { display: flex; gap: 0.4rem; font-size: 0.8rem; }
+.legende { display: flex; gap: 0.4rem; font-size: var(--gr-klein); }
 .legende span { padding: 0 0.4rem; border-radius: 3px; }
 .f-widerspruch { background: var(--widerspruch) !important; }
 .f-ergaenzen { background: var(--ergaenzen) !important; }
@@ -52,12 +84,12 @@ main { padding: 1rem 1.5rem 3rem; max-width: 1500px; }
 .feld label { padding-top: 0.35rem; }
 .feld select, .feld input { width: 100%; }
 .feld input.zahl { width: 100%; }
-.feldhinweis { color: var(--leise); font-size: 0.82rem; white-space: pre-line; padding-top: 0.35rem; }
-.erklaerung { color: var(--leise); font-size: 0.88rem; }
+.feldhinweis { color: var(--leise); font-size: var(--gr-klein); white-space: pre-line; padding-top: 0.35rem; }
+.erklaerung { color: var(--leise); font-size: var(--gr-klein); }
 .umschalter { display: flex; gap: 1.5rem; margin: 0.5rem 0 1rem; }
 table { border-collapse: collapse; background: #fff; }
 th, td { border: 1px solid var(--rand); padding: 0.25rem 0.4rem; }
-th { background: #eef0f3; font-weight: 600; font-size: 0.85rem; text-align: left; white-space: pre-line; }
+th { background: #eef0f3; font-weight: 600; font-size: var(--gr-klein); text-align: left; white-space: pre-line; }
 .raster input.zahl { width: 6rem; }
 .jahre { display: flex; flex-wrap: wrap; gap: 1rem; }
 .tabelle-rahmen { overflow-x: auto; background: #fff; border-radius: 8px; padding: 0.5rem; border: 1px solid var(--rand); margin-bottom: 0.8rem; }
@@ -70,23 +102,23 @@ td.nr { color: var(--leise); text-align: right; }
 td.betrag { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .kacheln { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1rem; }
 .kachel { background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.8rem 1rem; min-width: 180px; }
-.k-titel { color: var(--leise); font-size: 0.82rem; }
-.k-wert { font-size: 1.35rem; font-weight: 600; margin: 0.2rem 0; font-variant-numeric: tabular-nums; }
-.k-unter { color: var(--leise); font-size: 0.8rem; }
+.k-titel { color: var(--leise); font-size: var(--gr-klein); }
+.k-wert { font-size: var(--gr-titel); font-weight: 600; margin: 0.2rem 0; font-variant-numeric: tabular-nums; }
+.k-unter { color: var(--leise); font-size: var(--gr-klein); }
 table.kennzahlen { margin-bottom: 1rem; }
-table.angebote tr.sb-kopf td { background: #f7f8fa; font-size: 0.8rem; color: var(--leise); }
+table.angebote tr.sb-kopf td { background: #f7f8fa; font-size: var(--gr-klein); color: var(--leise); }
 .meldungen { margin-top: 1.5rem; background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.6rem 1rem; }
-.meldungen h3 { margin: 0.2rem 0 0.4rem; font-size: 0.95rem; }
+.meldungen h3 { margin: 0.2rem 0 0.4rem; font-size: var(--gr-text); }
 .meldungen ul { margin: 0; padding-left: 1.2rem; }
 .meldungen li { margin: 0.25rem 0; }
 .meldungen li.fehler { color: #9b1c1c; }
 .meldungen .art { font-weight: 600; }
 .dialog-hintergrund { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
 .dialog { background: #fff; border-radius: 10px; padding: 1.2rem 1.5rem; max-width: 640px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); }
-.dialog h2 { margin-top: 0; font-size: 1.15rem; }
+.dialog h2 { margin-top: 0; font-size: var(--gr-gross); }
 .knoepfe { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
 /* Geführte Eingabe */
-nav .zaehler { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: var(--ergaenzen); color: var(--text); font-size: 0.75rem; font-weight: 600; }
+nav .zaehler { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: var(--ergaenzen); color: var(--text); font-size: var(--gr-klein); font-weight: 600; }
 .weiter { display: flex; gap: 0.6rem; margin: 0.5rem 0 1rem; }
 .weiter .luecke, .werkzeuge .luecke { flex: 1; }
 .aus-anfrage { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: baseline; background: #fff; border: 1px dashed var(--rand); border-radius: 8px; padding: 0.6rem 1rem; margin-bottom: 1rem; }
@@ -94,13 +126,13 @@ nav .zaehler { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; pa
 .umschalter-zeile { background: #fafbfc; }
 .werkzeuge { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 0.6rem; }
 .knoepfe-klein { display: flex; gap: 0.4rem; }
-.klein { font-size: 0.82rem; }
+.klein { font-size: var(--gr-klein); }
 .leise { color: var(--leise); }
 table.gefuehrt select { border-color: transparent; background: transparent; max-width: 15rem; width: auto; }
 table.gefuehrt select:focus, table.gefuehrt select:hover { border-color: var(--rand); background: #fff; }
 table.gefuehrt select.segment { min-width: 14rem; }
 table.gefuehrt input:disabled { background: #f3f4f6; }
-table.gefuehrt .entfaellt { color: #b4bcc6; font-size: 0.8rem; padding: 0 0.3rem; white-space: nowrap; }
+table.gefuehrt .entfaellt { color: #b4bcc6; font-size: var(--gr-klein); padding: 0 0.3rem; white-space: nowrap; }
 table.gefuehrt .hsn { display: grid; grid-template-columns: 4.5rem 4.5rem; gap: 0.2rem; }
 table.gefuehrt .hsn input { min-width: 0; border-color: var(--rand); }
 table.gefuehrt .hsn .klein { grid-column: 1 / 3; max-width: 9.2rem; line-height: 1.2; }

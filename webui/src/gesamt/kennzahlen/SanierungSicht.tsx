@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { datum, Meldungen, zeitpunkt } from "../hilfen";
+import { datum, Meldungen, zeitpunkt, klickZeile } from "../hilfen";
 import { fehlerText, holen } from "../schnittstelle";
 import { gehe } from "../Shell";
 import { Anteile, Linien, Verbrauch } from "./Diagramme";
@@ -159,7 +159,7 @@ export default function SanierungSicht({ filter, sicht, onDrill }: { filter: Fil
                 </thead>
                 <tbody>
                   {b.abweichungen.map((a) => (
-                    <tr key={a.id} className={sicht.detailLinks ? "klickbar" : ""} onClick={() => sicht.detailLinks && gehe(`sanierung/m/${a.id}`)}>
+                    <tr key={a.id} {...klickZeile(() => gehe(`sanierung/m/${a.id}`), sicht.detailLinks)}>
                       <td>{a.kunde}<div className="klein leise">{a.rahmenpolice}</div></td>
                       <td className="r">{euroRund(a.erwartung)}</td>
                       <td className="r">{euroRund(a.gesamtergebnis)}</td>
@@ -213,7 +213,7 @@ export default function SanierungSicht({ filter, sicht, onDrill }: { filter: Fil
             </thead>
             <tbody>
               {b.offen.map((v) => (
-                <tr key={v.id} className={sicht.detailLinks ? "klickbar" : ""} onClick={() => sicht.detailLinks && gehe(`sanierung/m/${v.id}`)}>
+                <tr key={v.id} {...klickZeile(() => gehe(`sanierung/m/${v.id}`), sicht.detailLinks)}>
                   <td>{v.kunde}<div className="klein leise">{v.rahmenpolice}</div></td>
                   <td className="klein">{v.vermittler}</td>
                   <td className="klein">{v.aktion}</td>

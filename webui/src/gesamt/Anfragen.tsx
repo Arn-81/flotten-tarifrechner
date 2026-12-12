@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { euro } from "../format";
 import AnfrageFormular, { LEERE_ANFRAGE } from "./AnfrageFormular";
-import { datum, Meldungen } from "./hilfen";
+import { datum, Meldungen, klickZeile } from "./hilfen";
 import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
 import { gehe } from "./Shell";
 import { Legende, StatusMarke } from "./StatusBereich";
@@ -15,6 +15,28 @@ const PHASEN: { wert: Phase | ""; text: string }[] = [
   { wert: "ERGEBNIS", text: "Ergebnis" },
 ];
 
+type Spalte = "id" | "eingangsdatum" | "rahmenpolice" | "flottenname" | "vermittlerName" | "status" | "versicherungsbeginn" | "anzahlFlottenrisiken" | "angebotspreis" | "zustaendig";
+
+const SPALTEN: { s: Spalte; text: string; r?: boolean }[] = [
+  { s: "id", text: "Nr." },
+  { s: "eingangsdatum", text: "Eingang" },
+  { s: "rahmenpolice", text: "Rahmenpolice" },
+  { s: "flottenname", text: "Flotte" },
+  { s: "vermittlerName", text: "Vermittler" },
+  { s: "status", text: "Status" },
+  { s: "versicherungsbeginn", text: "Beginn" },
+  { s: "anzahlFlottenrisiken", text: "Risiken", r: true },
+  { s: "angebotspreis", text: "Angebotspreis", r: true },
+  { s: "zustaendig", text: "Zuständig" },
+];
+
+function sortwert(z: AnfrageZeile, s: Spalte): string | number {
+  if (s === "status") return z.status.bezeichnung;
+  if (s === "zustaendig") return z.zustaendigName ?? z.zustaendig ?? "";
+  const v = z[s];
+  return v === null || v === undefined ? "" : v;
+}
+
 export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung; neu?: boolean }) {
   const [zeilen, setZeilen] = useState<AnfrageZeile[] | null>(null);
   const [phase, setPhase] = useState<Phase | "">("");
@@ -22,6 +44,7 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
   const [neu, setNeu] = useState<AnfrageDaten | null>(neuStart && sitzung.rollen.includes("SACHBEARBEITUNG") ? { ...LEERE_ANFRAGE } : null);
   const [fehler, setFehler] = useState<{ text: string; meldungen: string[] } | null>(null);
   const schreiben = sitzung.rollen.includes("SACHBEARBEITUNG");
+  const [sortierung, setSortierung] = useState<{ s: Spalte; ab: boolean } | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -47,7 +70,7 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
     <>
       <div className="seitenkopf">
         <h2>Anfragen</h2>
-        <input placeholder="Suche: Rahmenpolice, Flotte, Vermittler" value={suche} onChange={(e) => setSuche(e.target.value)} size={36} />
+        <input aria-label="Anfragen durchsuchen" placeholder="Suche: Rahmenpolice, Flotte, Vermittler" value={suche} onChange={(e) => setSuche(e.target.value)} size={36} />
         <span className="luecke" />
         {schreiben && !neu && <button className="haupt" onClick={() => setNeu({ ...LEERE_ANFRAGE })}>Neue Anfrage</button>}
       </div>
@@ -67,7 +90,7 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
 
       <div className="filterleiste">
         {PHASEN.map((p) => (
-          <button key={p.wert} className={`chip ${phase === p.wert ? "aktiv" : ""}`} onClick={() => setPhase(p.wert)}>
+          <button key={p.wert} className={`chip ${phase === p.wert ? "aktiv" : ""}`} aria-pressed={phase === p.wert} onClick={() => setPhase(p.wert)}>
             {p.text} <span className="anzahl">{(zeilen ?? []).filter((z) => !p.wert || z.status.phase === p.wert).length}</span>
           </button>
         ))}
@@ -79,23 +102,31 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
         <table className="liste">
           <thead>
             <tr>
-              <th>Nr.</th><th>Eingang</th><th>Rahmenpolice</th><th>Flotte</th><th>Vermittler</th><th>Status</th>
-              <th>Beginn</th><th className="r">Risiken</th><th className="r">Angebotspreis</th><th>Zuständig</th>
+              {SPALTEN.map((sp) => {
+                const aktiv = sortierung?.s === sp.s;
+                return (
+                  <th key={sp.s} className={sp.r ? "r" : ""} aria-sort={aktiv ? (sortierung!.ab ? "ascending" : "descending") : "none"}>
+                    <button type="button" className="sortierer" onClick={() => setSortierung(aktiv && sortierung!.ab ? { s: sp.s, ab: false } : aktiv ? null : { s: sp.s, ab: true })}>
+                      {sp.text}<span className="pfeil" aria-hidden="true">{aktiv ? (sortierung!.ab ? "▲" : "▼") : ""}</span>
+                    </button>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
-            {zeilen?.filter((z) => !phase || z.status.phase === phase).map((z) => (
-              <tr key={z.id} className="klickbar" onClick={() => gehe(`anfragen/${z.id}`)}>
-                <td>{z.id}</td>
-                <td>{datum(z.eingangsdatum)}</td>
-                <td>{z.rahmenpolice}</td>
-                <td>{z.flottenname}</td>
-                <td>{z.vermittlerNr ? `${z.vermittlerNr} · ${z.vermittlerName}` : ""}</td>
+            {sortiert(zeilen?.filter((z) => !phase || z.status.phase === phase) ?? [], sortierung).map((z) => (
+              <tr key={z.id} {...klickZeile(() => gehe(`anfragen/${z.id}`))}>
+                <td className="nummer leise">{z.id}</td>
+                <td className="nummer">{datum(z.eingangsdatum)}</td>
+                <td className="nummer">{z.rahmenpolice}</td>
+                <td><a href={`#/anfragen/${z.id}`} tabIndex={-1} className="zeilenlink">{z.flottenname}</a></td>
+                <td>{z.vermittlerNr && <>{z.vermittlerName}<div className="klein leise nummer">{z.vermittlerNr}</div></>}</td>
                 <td><StatusMarke status={z.status} seit={z.statusSeit} /></td>
-                <td>{datum(z.versicherungsbeginn)}</td>
+                <td className="nummer">{datum(z.versicherungsbeginn)}</td>
                 <td className="betrag">{z.anzahlFlottenrisiken ?? ""}</td>
                 <td className="betrag">{euro(z.angebotspreis)}</td>
-                <td>{z.zustaendig}</td>
+                <td className="nowrap" title={z.zustaendig ?? undefined}>{z.zustaendigName ?? z.zustaendig}</td>
               </tr>
             ))}
             {zeilen && zeilen.filter((z) => !phase || z.status.phase === phase).length === 0 && (
@@ -106,4 +137,15 @@ export default function Anfragen({ sitzung, neu: neuStart }: { sitzung: Sitzung;
       </div>
     </>
   );
+}
+
+function sortiert(liste: AnfrageZeile[], sortierung: { s: Spalte; ab: boolean } | null): AnfrageZeile[] {
+  if (!sortierung) return liste;
+  const { s, ab } = sortierung;
+  return [...liste].sort((a, b) => {
+    const x = sortwert(a, s);
+    const y = sortwert(b, s);
+    const v = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "de", { numeric: true });
+    return ab ? v : -v;
+  });
 }

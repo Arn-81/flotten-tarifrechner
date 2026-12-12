@@ -10,7 +10,7 @@ export interface Reihe {
 }
 
 /**
- * Liniendiagramm mit Fadenkreuz und Tooltip. Ein Klick auf einen Zeitpunkt ruft onWahl auf
+ * Liniendiagramm (oder mit art="saeule" gruppierte Säulen, besser für kleine Monatszahlen) mit Tooltip. Ein Klick auf einen Zeitpunkt ruft onWahl auf
  * (Drilldown auf die Vorgänge dieses Zeitpunkts).
  */
 export function Linien(props: {
@@ -21,7 +21,9 @@ export function Linien(props: {
   onWahl?: (i: number) => void;
   hoehe?: number;
   beschreibung: string;
+  art?: "linie" | "saeule";
 }) {
+  const saeule = props.art === "saeule";
   const { reihen, achse } = props;
   const breite = 640;
   const hoehe = props.hoehe ?? 220;
@@ -32,7 +34,8 @@ export function Linien(props: {
   const schritt = feineSkala(max);
   const oben = Math.ceil(max / schritt) * schritt;
   const n = achse.length;
-  const x = (i: number) => rand.l + (n <= 1 ? innenB / 2 : (i * innenB) / (n - 1));
+  const band = innenB / Math.max(1, n);
+  const x = (i: number) => saeule ? rand.l + band * (i + 0.5) : rand.l + (n <= 1 ? innenB / 2 : (i * innenB) / (n - 1));
   const y = (v: number) => rand.o + innenH - (v / oben) * innenH;
   const [aktiv, setAktiv] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -46,7 +49,7 @@ export function Linien(props: {
     if (!svg || n === 0) return;
     const r = svg.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * breite;
-    const i = n <= 1 ? 0 : Math.round(((px - rand.l) / innenB) * (n - 1));
+    const i = saeule ? Math.floor((px - rand.l) / band) : n <= 1 ? 0 : Math.round(((px - rand.l) / innenB) * (n - 1));
     setAktiv(Math.min(n - 1, Math.max(0, i)));
   }
 
@@ -79,8 +82,19 @@ export function Linien(props: {
           {achse.map((a, i) => i % beschriftungAlle === 0 && (
             <text key={a + i} x={x(i)} y={hoehe - 6} textAnchor="middle" className="achse">{a}</text>
           ))}
-          {aktiv !== null && <line x1={x(aktiv)} x2={x(aktiv)} y1={rand.o} y2={rand.o + innenH} stroke="#9aa5b1" strokeDasharray="3 3" />}
-          {reihen.map((r, k) => (
+          {aktiv !== null && saeule && <rect x={x(aktiv) - band / 2} y={rand.o} width={band} height={innenH} fill="#eef3f4" />}
+          {aktiv !== null && !saeule && <line x1={x(aktiv)} x2={x(aktiv)} y1={rand.o} y2={rand.o + innenH} stroke="#9aa5b1" strokeDasharray="3 3" />}
+          {saeule && reihen.map((r, k) => {
+            const b = (band * 0.76) / reihen.length;
+            return (
+              <g key={r.name}>
+                {r.werte.map((v, i) => (
+                  <rect key={i} x={x(i) - (band * 0.76) / 2 + k * b} y={y(v)} width={Math.max(1, b - 1)} height={Math.max(0, rand.o + innenH - y(v))} fill={REIHENFARBEN[k]} rx={1} />
+                ))}
+              </g>
+            );
+          })}
+          {!saeule && reihen.map((r, k) => (
             <g key={r.name}>
               <polyline
                 fill="none"

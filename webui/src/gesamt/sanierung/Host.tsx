@@ -3,8 +3,12 @@ import { datum, Meldungen, zeitpunkt } from "../hilfen";
 import { fehlerText, hochladen, holen, senden } from "../schnittstelle";
 import type { AuftragSicht, HostSicht, Rueckmeldeergebnis } from "./typen";
 
-/** Übergabe an Bot Sandra: nächsten Vorgang bereitstellen, Rückmeldungen einlesen, Fehler klären. */
-export default function Host() {
+/**
+ * Übergabe an Bot Sandra: nächsten Vorgang bereitstellen, Rückmeldungen einlesen, Fehler klären.
+ * Die technische Sicht (Vorgangsnummern, JSON-Dateien, Protokoll aller Übergaben) steht im Bereich „Betrieb“
+ * (ansicht = "betrieb"), die fachliche Sicht im Sanierungsablauf.
+ */
+export default function Host({ ansicht = "fach" }: { ansicht?: "fach" | "betrieb" }) {
   const [h, setH] = useState<HostSicht | null>(null);
   const [alle, setAlle] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -36,11 +40,15 @@ export default function Host() {
 
   return (
     <>
-      <div className="seitenkopf">
-        <h2>Übergabe an den Host (Bot Sandra)</h2>
-      </div>
+      {ansicht === "fach" && (
+        <div className="seitenkopf">
+          <h2>7. An den Host übergeben</h2>
+        </div>
+      )}
       <Meldungen fehler={fehler} />
       {meldung && <div className="hinweis ok">{meldung}</div>}
+      {ansicht === "fach" && (
+        <>
 
       <div className="spalten">
         <section className="karte">
@@ -48,16 +56,16 @@ export default function Host() {
             <h3>{bereit.length} Vorgänge bereit</h3>
             <button className="haupt" disabled={bereit.length === 0} onClick={() => versuch(async () => {
               const a = await senden<AuftragSicht>("POST", "/api/sanierung/host/naechster");
-              setMeldung(`Vorgang für ${a.bot} bereitgestellt: ${a.datei ?? a.guid}`);
+              setMeldung(`Vorgang an Bot ${a.bot.charAt(0) + a.bot.slice(1).toLowerCase()} übergeben.`);
             })}>Nächsten Vorgang bereitstellen</button>
           </div>
-          <p className="klein leise">Wie bisher wird je Bot eine Datei BotExport_&lt;Bot&gt;.json abgelegt. Der Bot kann den Vorgang auch direkt über die Schnittstelle abholen. Reihenfolge: Kündigungen zuerst, dann nach Umsetzungstermin.</p>
+          <p className="klein leise">Reihenfolge: Kündigungen zuerst, dann nach Umsetzungstermin. Technische Einzelheiten stehen unter „Betrieb“.</p>
           <table className="liste">
             <thead><tr><th>Rahmenpolice</th><th>Kunde</th><th>Aktion</th><th>Umsetzung zum</th><th>Stand</th></tr></thead>
             <tbody>
               {h.kandidaten.map((k) => (
                 <tr key={k.massnahme.id}>
-                  <td><a href={`#/sanierung/m/${k.massnahme.id}`}>{k.massnahme.rahmenpolice}</a></td>
+                  <td className="nummer"><a href={`#/sanierung/m/${k.massnahme.id}`}>{k.massnahme.rahmenpolice}</a></td>
                   <td>{k.massnahme.kunde}</td>
                   <td>{k.massnahme.aktion}{k.kuendigung && <span className="marke-klein">Kündigung</span>}{k.keineUmsetzung && <span className="marke-klein">keine Umsetzung</span>}</td>
                   <td>{datum(k.massnahme.umsetzungZum)}</td>
@@ -74,7 +82,7 @@ export default function Host() {
           <h3>Rückmeldungen vom Bot</h3>
           <p className="klein leise">{offen.length} Vorgänge liegen beim Bot.</p>
           <div className="naechster">
-            <button className="haupt" onClick={() => versuch(async () => {
+            <button onClick={() => versuch(async () => {
               const r = await senden<Rueckmeldeergebnis[]>("POST", "/api/sanierung/host/rueckmeldungen-einlesen");
               setRueck(r);
               if (r.length === 0) setMeldung("Im Rückmeldeordner liegen keine Dateien.");
@@ -101,7 +109,7 @@ export default function Host() {
                 <div key={a.id} className="hinweis warn klein">
                   <div>
                     <div>{a.fehler}</div>
-                    <div className="leise">{a.guid} · {zeitpunkt(a.rueckmeldungZeit)}</div>
+                    <div className="leise">{zeitpunkt(a.rueckmeldungZeit)}</div>
                   </div>
                   <button onClick={() => { setText(""); setKlaeren({ a, art: "verwerfen" }); }}>Erneut übergeben</button>
                   <button onClick={() => { setText(""); setKlaeren({ a, art: "erledigt" }); }}>Von Hand umgesetzt</button>
@@ -112,8 +120,12 @@ export default function Host() {
         </section>
       </div>
 
+        </>
+      )}
+      {ansicht === "betrieb" && (
       <section className="karte">
-        <h3>Letzte Vorgänge</h3>
+        <h3>Übergaben an den Bot</h3>
+        <p className="klein leise">Je Bot wird eine Datei BotExport_&lt;Bot&gt;.json abgelegt; der Bot kann den Vorgang auch direkt über die Schnittstelle abholen.</p>
         <table className="liste">
           <thead><tr><th>Übergeben</th><th>Bot</th><th>Vorgang</th><th>Stand</th><th>Rückmeldung</th><th /></tr></thead>
           <tbody>
@@ -135,6 +147,7 @@ export default function Host() {
         </table>
       </section>
 
+      )}
       {klaeren && (
         <div className="dialog-hintergrund">
           <div className="dialog">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { euro } from "../../format";
-import { datum, Meldungen } from "../hilfen";
+import { datum, Meldungen, klickZeile } from "../hilfen";
 import { fehlerText, holen } from "../schnittstelle";
 import { gehe } from "../Shell";
 import Einstellungen from "./Einstellungen";
@@ -11,19 +11,46 @@ import Mails from "./Mails";
 import MassnahmeDetail from "./MassnahmeDetail";
 import type { MailArt, Uebersicht, Zeile } from "./typen";
 
+/** Die sieben Schritte des Jahresablaufs; die Navigation zeigt sie in derselben Reihenfolge wie die Übersicht. */
+const SCHRITTE: { schluessel: string; nr: number; text: string; ziel: string; aktiv: (teile: string[]) => boolean }[] = [
+  { schluessel: "import", nr: 1, text: "Einlesen", ziel: "import", aktiv: (t) => t[0] === "import" },
+  { schluessel: "erstinformation", nr: 2, text: "Informieren", ziel: "mails/ERSTINFORMATION", aktiv: (t) => t[0] === "mails" && t[1] === "ERSTINFORMATION" },
+  { schluessel: "aktionsmail", nr: 3, text: "Nachträge", ziel: "mails/AKTIONSMAIL", aktiv: (t) => t[0] === "mails" && (t[1] ?? "AKTIONSMAIL") === "AKTIONSMAIL" },
+  { schluessel: "rueckmeldung", nr: 4, text: "Antworten", ziel: "liste/antwort", aktiv: (t) => t[0] === "liste" && t[1] === "antwort" },
+  { schluessel: "fristen", nr: 5, text: "Fristen", ziel: "fristen", aktiv: (t) => t[0] === "fristen" || (t[0] === "mails" && t[1] === "ERINNERUNG") },
+  { schluessel: "pruefen", nr: 6, text: "Entscheiden", ziel: "liste/offen", aktiv: (t) => (t[0] === "liste" && !!t[1] && t[1] !== "antwort") || t[0] === "m" },
+  { schluessel: "host", nr: 7, text: "Übergeben", ziel: "host", aktiv: (t) => t[0] === "host" },
+];
+
 /** Bereich „Sanierung“: Übersicht mit dem Jahresablauf, darunter je Schritt eine eigene Seite. */
 export default function Sanierung({ teile }: { teile: string[] }) {
   const seite = teile[0] ?? "";
+  const [anzahl, setAnzahl] = useState<Record<string, number>>({});
+  useEffect(() => {
+    holen<Uebersicht>("/api/sanierung/uebersicht")
+      .then((u) => setAnzahl(Object.fromEntries(u.schritte.map((s) => [s.schluessel, s.anzahl]))))
+      .catch(() => setAnzahl({}));
+  }, [teile.join("/")]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <nav className="unternav">
-        <a className={seite === "" ? "aktiv" : ""} href="#/sanierung">Ablauf</a>
-        <a className={seite === "import" ? "aktiv" : ""} href="#/sanierung/import">AKK-Import</a>
-        <a className={seite === "mails" ? "aktiv" : ""} href="#/sanierung/mails/AKTIONSMAIL">Vermittler-Mails</a>
-        <a className={seite === "fristen" ? "aktiv" : ""} href="#/sanierung/fristen">Fristen</a>
-        <a className={seite === "liste" || seite === "m" ? "aktiv" : ""} href="#/sanierung/liste">Maßnahmen</a>
-        <a className={seite === "host" ? "aktiv" : ""} href="#/sanierung/host">Host / Bot Sandra</a>
+      <nav className="schrittnav" aria-label="Ablauf Sanierung">
+        <a className={seite === "" ? "aktiv" : ""} href="#/sanierung" aria-current={seite === "" ? "page" : undefined}>Übersicht</a>
+        {seite !== "" && <ol>
+          {SCHRITTE.map((s) => {
+            const aktiv = s.aktiv(teile);
+            return (
+              <li key={s.schluessel}>
+                <a className={aktiv ? "aktiv" : ""} href={`#/sanierung/${s.ziel}`} aria-current={aktiv ? "page" : undefined}>
+                  <span className="nr" aria-hidden="true">{s.nr}</span>
+                  {s.text}
+                  {(anzahl[s.schluessel] ?? 0) > 0 && <span className="zaehl" aria-label={`${anzahl[s.schluessel]} offen`}>{anzahl[s.schluessel]}</span>}
+                </a>
+              </li>
+            );
+          })}
+        </ol>}
         <span className="luecke" />
+        <a className={seite === "liste" && !teile[1] ? "aktiv" : ""} href="#/sanierung/liste">Alle Maßnahmen</a>
         <a className={seite === "einstellungen" ? "aktiv" : ""} href="#/sanierung/einstellungen">Einstellungen</a>
       </nav>
       {seite === "" && <Ablauf />}
@@ -67,10 +94,12 @@ function Ablauf() {
       )}
       <ol className="ablauf">
         {u.schritte.map((s) => (
-          <li key={s.schluessel} className={s.faellig ? "faellig" : ""} onClick={() => gehe("sanierung/" + s.ziel)}>
-            <div className="titel">{s.titel}</div>
-            <div className="klein leise">{s.text}</div>
-            {s.anzahl > 0 && <span className="anzahl">{s.anzahl}</span>}
+          <li key={s.schluessel} className={s.faellig ? "faellig" : ""}>
+            <a href={`#/sanierung/${s.ziel}`}>
+              <div className="titel">{s.titel}</div>
+              <div className="klein leise">{s.text}</div>
+              {s.anzahl > 0 && <span className="anzahl">{s.anzahl}<span className="unsichtbar"> offen</span></span>}
+            </a>
           </li>
         ))}
       </ol>
@@ -126,11 +155,11 @@ function Liste({ filter }: { filter: string }) {
     <>
       <div className="seitenkopf">
         <h2>Maßnahmen</h2>
-        <input placeholder="Suche: Rahmenpolice, Kunde, Vermittler" value={suche} onChange={(e) => setSuche(e.target.value)} size={36} />
+        <input aria-label="Maßnahmen durchsuchen" placeholder="Suche: Rahmenpolice, Kunde, Vermittler" value={suche} onChange={(e) => setSuche(e.target.value)} size={36} />
       </div>
       <div className="filterleiste">
         {FILTER.map((f) => (
-          <button key={f.wert} className={`chip ${filter === f.wert ? "aktiv" : ""}`} onClick={() => gehe("sanierung/liste" + (f.wert ? "/" + f.wert : ""))}>
+          <button key={f.wert} className={`chip ${filter === f.wert ? "aktiv" : ""}`} aria-pressed={filter === f.wert} onClick={() => gehe("sanierung/liste" + (f.wert ? "/" + f.wert : ""))}>
             {f.text}
           </button>
         ))}
@@ -152,21 +181,28 @@ export function MassnahmenTabelle({ zeilen }: { zeilen: Zeile[] | null }) {
       </thead>
       <tbody>
         {zeilen.map((z) => (
-          <tr key={z.id} className="klickbar" onClick={() => gehe(`sanierung/m/${z.id}`)}>
-            <td>{z.rahmenpolice}</td>
+          <tr key={z.id} {...klickZeile(() => gehe(`sanierung/m/${z.id}`))}>
+            <td className="nummer"><a href={`#/sanierung/m/${z.id}`} tabIndex={-1} className="zeilenlink">{z.rahmenpolice}</a></td>
             <td>{z.kunde}</td>
             <td className="klein">{z.vermittler}</td>
             <td>{z.aktion}{z.kuendigung && <span className="marke-klein">Kündigung</span>}</td>
-            <td><span className={`status ${standKlasse(z.status)}`}>{z.status}</span></td>
+            <td><StandMarke status={z.status} /></td>
             <td>{datum(z.umsetzungZum)}</td>
             <td className="klein">{z.rueckmeldung ?? (z.frist ? `Frist ${datum(z.frist)}` : "")}</td>
-            <td className="r">{euro(z.gesamtergebnis)}</td>
+            <td className="betrag">{euro(z.gesamtergebnis)}</td>
           </tr>
         ))}
         {zeilen.length === 0 && <tr><td colSpan={8} className="leer">Keine Maßnahmen</td></tr>}
       </tbody>
     </table>
   );
+}
+
+/** Stand einer Maßnahme als Marke mit Symbol (Bedeutung nicht nur über die Farbe). */
+export function StandMarke({ status }: { status: string }) {
+  const k = standKlasse(status);
+  const symbol = k === "z-warten" ? "○" : k === "z-gewonnen" ? "✓" : "●";
+  return <span className={`status ${k}`}><span className="symbol" aria-hidden="true">{symbol}</span>{status}</span>;
 }
 
 export function standKlasse(status: string): string {
