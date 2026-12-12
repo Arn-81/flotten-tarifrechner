@@ -5,7 +5,7 @@ import { datum, Meldungen, prozent, zeitpunkt } from "./hilfen";
 import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
 import { gehe } from "./Shell";
 import { Phasenleiste, StatusMarke, Verlauf, WechselKnopf } from "./StatusBereich";
-import type { AnfrageDaten, AnfrageDetail, AuditZeile, MailEntwurf, Sitzung, VersandErgebnis } from "./typen";
+import type { AnfrageDaten, AnfrageDetail, AuditZeile, Ergebnisgrund, MailEntwurf, Sitzung, VersandErgebnis } from "./typen";
 
 type Fehlerzustand = { text: string; meldungen: string[] } | null;
 
@@ -26,6 +26,11 @@ function datenVon(a: AnfrageDetail): AnfrageDaten {
 
 export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzung: Sitzung }) {
   const [a, setA] = useState<AnfrageDetail | null>(null);
+  const [gruende, setGruende] = useState<Ergebnisgrund[]>([]);
+  const [grund, setGrund] = useState("");
+  useEffect(() => {
+    holen<Ergebnisgrund[]>("/api/ergebnisgruende").then(setGruende).catch(() => setGruende([]));
+  }, []);
   const [bearbeiten, setBearbeiten] = useState<AnfrageDaten | null>(null);
   const [fehler, setFehler] = useState<Fehlerzustand>(null);
   const [auswahl, setAuswahl] = useState<number[]>([]);
@@ -80,8 +85,9 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
   }
 
   function wechseln(status: string) {
-    return aktion(() => senden("POST", `/api/anfragen/${id}/status`, { status, bemerkung: statusBemerkung || null, version: a!.version }),
-      "Status geändert.").then(() => setStatusBemerkung(""));
+    const g = gruende.find((x) => x.name === grund && x.status.includes(status));
+    return aktion(() => senden("POST", `/api/anfragen/${id}/status`, { status, bemerkung: statusBemerkung || null, version: a!.version, ergebnisGrund: g ? g.name : null }),
+      "Status geändert.").then(() => { setStatusBemerkung(""); setGrund(""); });
   }
 
   if (!a) return <Meldungen fehler={fehler?.text ?? "Lade …"} />;
@@ -155,6 +161,18 @@ export default function AnfrageDetailSeite({ id, sitzung }: { id: number; sitzun
                   </div>
                 )}
                 {a.status.abschliessend && <p className="klein leise">Die Anfrage ist abgeschlossen.{weitere.length > 0 && " Als Supervisor kannst du sie mit Begründung wieder öffnen."}</p>}
+                {schreiben && gruende.length > 0 && a.folgestatus.some((w) => ["NICHT_ANGENOMMEN", "ABGABE_ABGELEHNT"].includes(w.status.name)) && (
+                  <label className="efeld">
+                    <span>Grund, falls abgesagt wird (für die Gewinn-/Verlustanalyse)</span>
+                    <select value={grund} onChange={(e) => setGrund(e.target.value)}>
+                      <option value="">– ohne Angabe –</option>
+                      {gruende.filter((g) => a.folgestatus.some((w) => g.status.includes(w.status.name))).map((g) => (
+                        <option key={g.name} value={g.name}>{g.bezeichnung}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {a.ergebnisGrundBezeichnung && <p className="klein">Grund: {a.ergebnisGrundBezeichnung}</p>}
                 {schreiben && (haupt.length > 0 || weitere.length > 0) && (
                   <input placeholder={a.status.abschliessend ? "Begründung (Pflicht beim Wiedereröffnen)" : "Bemerkung zum Statuswechsel (optional)"}
                     value={statusBemerkung} onChange={(e) => setStatusBemerkung(e.target.value)} />

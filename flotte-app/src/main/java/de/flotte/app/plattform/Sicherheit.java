@@ -1,5 +1,12 @@
 package de.flotte.app.plattform;
 
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -45,7 +52,10 @@ public class Sicherheit {
                         .requestMatchers("/api/sitzung", "/api/anmeldung").permitAll()
                         // Rueckmelde-Link fuer Vermittler (Zugang nur ueber den nicht erratbaren Schluessel)
                         .requestMatchers("/api/oeffentlich/**").permitAll()
-                        .requestMatchers("/api/**").authenticated()
+                        // Fuehrung und Agentur sehen nur die Dashboards (rollenbasierte Sicht, siehe docs/reporting.md)
+                        .requestMatchers("/api/dashboard/**").authenticated()
+                        .requestMatchers("/api/**").access(AuthorizationManagers.allOf(
+                                AuthenticatedAuthorizationManager.authenticated(), ohneNurDashboardRolle()))
                         .anyRequest().permitAll())
                 .csrf(c -> c.spa())
                 .formLogin(f -> f.loginProcessingUrl("/api/anmeldung")
@@ -60,6 +70,17 @@ public class Sicherheit {
                         PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()));
         return http.build();
+    }
+
+    /** Verweigert alle Schnittstellen ausser den Dashboards fuer Benutzer mit Rolle FUEHRUNG oder AGENTUR. */
+    static AuthorizationManager<RequestAuthorizationContext> ohneNurDashboardRolle() {
+        return (authentication, kontext) -> {
+            Authentication a = authentication.get();
+            boolean eingeschraenkt = a != null && a.getAuthorities().stream().anyMatch(g ->
+                    AppRolle.FUEHRUNG.authority().equals(g.getAuthority())
+                            || AppRolle.AGENTUR.authority().equals(g.getAuthority()));
+            return new AuthorizationDecision(!eingeschraenkt);
+        };
     }
 
     @Bean

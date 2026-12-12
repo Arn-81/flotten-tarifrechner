@@ -74,6 +74,13 @@ flotte:
       - datei: Sepa-Lastschriftmandat.pdf
         zahlungsart: Lastschrift
 
+  # Reporting und Dashboards (docs/reporting.md). Was Agenturen sehen dürfen, ist noch offen (Q-A8):
+  # bis zur Entscheidung nur eigene Vorgänge und Mengen, keine Beträge und keine Quoten.
+  reporting:
+    agentur:
+      betraege: false
+      quoten: false
+
   # Modul Sanierung und Beitragsanpassung (docs/sanierung.md)
   sanierung:
     # Mailanlagen wie bisher MailAnhang/<Jahr>/<Aktionsordner>/ (nicht im Repository)

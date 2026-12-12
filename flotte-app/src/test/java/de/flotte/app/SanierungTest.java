@@ -52,7 +52,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:sanierung;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
         "flotte.mail.modus=DATEI", "flotte.mail.postausgang=target/sanierung-test/postausgang",
-        "flotte.start.admin-passwort=admin-test-123", "flotte.start.demo-daten=true",
+        "flotte.start.admin-passwort=admin-test-123", "flotte.start.demo-daten=true", "flotte.reporting.demo-daten=false",
         "flotte.sanierung.anlagen=target/sanierung-test/keine-anlagen",
         "flotte.sanierung.bot.export-ordner=target/sanierung-test/bot/export",
         "flotte.sanierung.bot.rueckmeldung-ordner=target/sanierung-test/bot/rueckmeldung",

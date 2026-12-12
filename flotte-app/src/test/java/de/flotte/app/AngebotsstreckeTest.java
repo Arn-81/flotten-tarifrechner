@@ -42,7 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
         "spring.datasource.url=jdbc:h2:mem:flotte;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
         "spring.mail.host=localhost", "spring.mail.port=3025",
         "flotte.mail.modus=TEST", "flotte.mail.testpostfach=postfach@test.local",
-        "flotte.start.admin-passwort=admin-test-123", "flotte.start.demo-daten=true",
+        "flotte.start.admin-passwort=admin-test-123", "flotte.start.demo-daten=true", "flotte.reporting.demo-daten=false",
         "flotte.angebot.anlagen=target/keine-anlagen"})
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

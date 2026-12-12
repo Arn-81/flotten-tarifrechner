@@ -95,9 +95,28 @@ public class AnfrageDienst {
     /** Statuswechsel atomar: Historie + aktueller Status in einer Transaktion (ANB-12). */
     @Transactional
     public Anfrage statusWechseln(Long id, AnfrageStatus ziel, String bemerkung, Long version) {
+        return statusWechseln(id, ziel, bemerkung, version, null);
+    }
+
+    /** Statuswechsel mit optionalem Grund fuer ein verlorenes bzw. nicht abgegebenes Angebot (Idee 5). */
+    @Transactional
+    public Anfrage statusWechseln(Long id, AnfrageStatus ziel, String bemerkung, Long version, Ergebnisgrund grund) {
         Anfrage a = laden(id);
         pruefeVersion(a, version);
-        return statusSetzen(a, ziel, bemerkung);
+        if (grund != null && !Ergebnisgrund.fuer(ziel).contains(grund)) {
+            throw new Fehler.Unzulaessig("Der Grund „" + grund.bezeichnung() + "“ passt nicht zum Status „"
+                    + ziel.bezeichnung() + "“.");
+        }
+        Ergebnisgrund alt = a.getErgebnisGrund();
+        Anfrage neu = statusSetzen(a, ziel, bemerkung);
+        Ergebnisgrund wert = Ergebnisgrund.brauchtGrund(ziel) ? grund : null;
+        if (wert != alt) {
+            neu.setErgebnisGrund(wert);
+            audit.aenderungen(OBJEKT, neu.getId(), java.util.Collections.<String, Object>singletonMap("ergebnisGrund", alt),
+                    java.util.Collections.<String, Object>singletonMap("ergebnisGrund", wert));
+            neu = anfragen.saveAndFlush(neu);
+        }
+        return neu;
     }
 
     /** Statuswechsel innerhalb einer laufenden Transaktion (z. B. beim Versand). */

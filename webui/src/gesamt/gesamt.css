@@ -137,3 +137,59 @@ button.voll { display: block; width: 100%; text-align: left; margin-bottom: 0.35
 .rueckmeldeseite img.logo { max-width: 220px; height: auto; display: block; margin-bottom: 1rem; }
 .rueckmeldeseite .hinweis { margin: 1rem 0; }
 .rueckmeldeseite .efeld { margin: 0.6rem 0; }
+
+/* Kennzahlen (Dashboards) */
+a.knopf { display: inline-block; padding: 0.4rem 0.8rem; border: 1px solid var(--rand); background: #fff; border-radius: 6px; color: var(--text); text-decoration: none; }
+a.knopf.haupt { background: var(--akzent); color: #fff; border-color: var(--akzent); font-weight: 600; }
+a.knopf:hover { filter: brightness(0.97); }
+.hinweis.info { background: #eef3f9; }
+.sicht-hinweis { margin: 0 0 0.8rem; }
+.kennzahlen-filter { background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.5rem 0.8rem; gap: 1rem; }
+.kennzahlen-filter label { display: flex; flex-direction: column; gap: 2px; font-size: 0.78rem; color: var(--leise); }
+.kennzahlen-filter select { min-width: 9rem; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+.kachel { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left; background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.65rem 0.85rem; font: inherit; color: var(--text); }
+button.kachel { cursor: pointer; }
+button.kachel:hover { border-color: var(--akzent); }
+.kachel .titel { font-size: 0.82rem; color: var(--leise); }
+.kachel .wert { font-size: 1.55rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kachel .betrag { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.kachel .unterzeile { font-size: 0.78rem; color: var(--leise); }
+.spalten.gleich { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1000px) { .spalten.gleich { grid-template-columns: 1fr; } }
+.tabellen-rahmen { overflow-x: auto; }
+.tabellen-rahmen.kurz { max-height: 420px; overflow-y: auto; }
+.tabellen-rahmen.kurz thead th { position: sticky; top: 0; background: #fff; }
+table.liste td.r, table.liste .r { font-variant-numeric: tabular-nums; }
+table.matrix th.gruppe { text-align: center; border-bottom: 1px solid var(--rand); }
+table.matrix th.gesamt, table.matrix td.gesamt { background: #f7f8fa; }
+table.matrix tr.summe td { font-weight: 600; border-top: 1px solid var(--rand); }
+table.matrix tr.davon td:first-child { padding-left: 1.6rem; color: var(--leise); }
+button.zahl-link { background: none; border: none; padding: 0; color: #1c4f8a; font: inherit; font-weight: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: #b8c9de; text-underline-offset: 2px; }
+button.zahl-link:hover { text-decoration-color: currentColor; }
+ul.anteile { list-style: none; margin: 0; padding: 0; }
+ul.anteile li { margin: 0.1rem 0; }
+button.anteil { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) 3rem auto; align-items: center; gap: 0.6rem; width: 100%; background: none; border: none; border-radius: 4px; padding: 0.3rem 0.4rem; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+button.anteil:hover:not(:disabled) { background: #f4f6f8; }
+button.anteil:disabled { cursor: default; color: var(--leise); }
+button.anteil .balken { height: 8px; background: #eef0f3; border-radius: 4px; overflow: hidden; }
+button.anteil .balken span { display: block; height: 100%; background: #257de0; border-radius: 4px; }
+button.anteil .zahl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+button.anteil .zusatz { color: var(--leise); font-size: 0.82rem; font-variant-numeric: tabular-nums; text-align: right; min-width: 6rem; }
+.quote-zelle { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.quote-balken, span.verbrauch { display: inline-block; vertical-align: middle; width: 70px; height: 8px; background: #eef0f3; border-radius: 4px; overflow: hidden; margin-right: 0.5rem; }
+.quote-balken span, span.verbrauch span { display: block; height: 100%; background: #257de0; border-radius: 4px; }
+span.verbrauch.ueber span { background: #dc3c3d; }
+.diagramm .legende { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.82rem; color: var(--text); margin-bottom: 0.3rem; }
+.diagramm .legende i, .diagramm .tooltip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+.diagramm-flaeche { position: relative; }
+.diagramm svg { width: 100%; height: auto; display: block; }
+.diagramm text.achse { font-size: 11px; fill: #5f6b7a; }
+.diagramm .tooltip { position: absolute; top: 0.5rem; background: #fff; border: 1px solid var(--rand); border-radius: 6px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); padding: 0.45rem 0.6rem; font-size: 0.8rem; pointer-events: none; min-width: 190px; z-index: 1; }
+.diagramm .tooltip div { display: flex; align-items: center; gap: 0.2rem; }
+.diagramm .tooltip b { margin-left: auto; padding-left: 1rem; font-variant-numeric: tabular-nums; }
+.diagramm .tooltip .zusatz { color: var(--leise); }
+.dialog.drilldown { max-width: 1200px; }
+.dialog.drilldown .tabellen-rahmen { max-height: 62vh; overflow: auto; }
+.dialog.drilldown thead th { position: sticky; top: 0; background: #fff; }
+td.nowrap { white-space: nowrap; }

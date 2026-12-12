@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import type { Rolle } from "../types";
 import { Feld, Meldungen } from "./hilfen";
 import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
-import type { BenutzerSicht } from "./typen";
+import type { BenutzerSicht, Vermittler } from "./typen";
 
 const LEER: BenutzerSicht = {
   id: null, kennung: "", name: "", email: null, telefon: null, tarifrolle: "underwriter", organisationseinheit: null,
-  aktiv: true, rollen: ["LESEN"], version: null, passwort: null,
+  aktiv: true, rollen: ["LESEN"], version: null, passwort: null, vermittlerId: null,
 };
 
 /** Benutzer und Rollen (nur ADMIN). Später kommt die Anmeldung aus dem Firmen-Login; Rollen bleiben hier. */
@@ -15,12 +15,14 @@ export default function BenutzerSeite() {
   const [rollen, setRollen] = useState<{ name: string; beschreibung: string }[]>([]);
   const [tarifrollen, setTarifrollen] = useState<{ name: string; rolle: Rolle }[]>([]);
   const [form, setForm] = useState<BenutzerSicht | null>(null);
+  const [vermittler, setVermittler] = useState<Vermittler[]>([]);
   const [fehler, setFehler] = useState<{ text: string; meldungen: string[] } | null>(null);
   const laden = () => holen<BenutzerSicht[]>("/api/benutzer").then(setListe);
   useEffect(() => {
     laden();
     holen<{ name: string; beschreibung: string }[]>("/api/benutzer/rollen").then(setRollen);
     holen<{ name: string; rolle: Rolle }[]>("/api/tarifrollen").then(setTarifrollen).catch(() => setTarifrollen([]));
+    holen<Vermittler[]>("/api/stammdaten/vermittler").then(setVermittler).catch(() => setVermittler([]));
   }, []);
 
   async function speichern() {
@@ -58,6 +60,24 @@ export default function BenutzerSeite() {
               </select>
             </label>
             <Feld label={form.id ? "Neues Passwort (leer = unverändert)" : "Passwort"} typ="password" pflicht={!form.id} wert={form.passwort ?? ""} onChange={set("passwort")} />
+            <label className="efeld breit">
+              <span>RD / VD {form.rollen.includes("FUEHRUNG") && <b className="pflicht">*</b>}</span>
+              <input list="organisationseinheiten" value={form.organisationseinheit ?? ""} onChange={(e) => set("organisationseinheit")(e.target.value || null)} />
+              <datalist id="organisationseinheiten">
+                {[...new Set(vermittler.map((v) => v.organisationseinheit).filter(Boolean))].sort().map((o) => <option key={o!} value={o!} />)}
+              </datalist>
+              <small>Führungskräfte sehen nur die Kennzahlen dieser RD/VD.</small>
+            </label>
+            {form.rollen.includes("AGENTUR") && (
+              <label className="efeld breit">
+                <span>Agentur / Vermittler <b className="pflicht">*</b></span>
+                <select value={form.vermittlerId ?? ""} onChange={(e) => set("vermittlerId")(e.target.value ? Number(e.target.value) : null)}>
+                  <option value="">– bitte wählen –</option>
+                  {vermittler.map((v) => <option key={v.id!} value={v.id!}>{v.name} ({v.vermittlerNr})</option>)}
+                </select>
+                <small>Die Agentur sieht nur die Anfragen und Sanierungsfälle dieses Vermittlers.</small>
+              </label>
+            )}
             <label className="efeld"><span>aktiv</span><input type="checkbox" checked={form.aktiv} onChange={(e) => set("aktiv")(e.target.checked)} /></label>
             <div className="efeld voll">
               <span>Rollen in der Anwendung</span>
@@ -79,11 +99,11 @@ export default function BenutzerSeite() {
       )}
       <div className="tabelle-rahmen">
         <table className="liste">
-          <thead><tr><th>Kennung</th><th>Name</th><th>Tarifrolle</th><th>Rollen</th><th>Mail</th><th>aktiv</th></tr></thead>
+          <thead><tr><th>Kennung</th><th>Name</th><th>Tarifrolle</th><th>Rollen</th><th>RD / VD</th><th>Mail</th><th>aktiv</th></tr></thead>
           <tbody>
             {liste.map((b) => (
               <tr key={b.id!} className="klickbar" onClick={() => setForm({ ...b, passwort: null })}>
-                <td>{b.kennung}</td><td>{b.name}</td><td>{b.tarifrolle}</td><td>{b.rollen.join(", ")}</td><td>{b.email}</td><td>{b.aktiv ? "ja" : "nein"}</td>
+                <td>{b.kennung}</td><td>{b.name}</td><td>{b.tarifrolle}</td><td>{b.rollen.join(", ")}</td><td>{b.organisationseinheit}</td><td>{b.email}</td><td>{b.aktiv ? "ja" : "nein"}</td>
               </tr>
             ))}
           </tbody>

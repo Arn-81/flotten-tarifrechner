@@ -38,6 +38,9 @@ public class Benutzer {
     private String tarifrolle;
     private String organisationseinheit;
     private boolean aktiv = true;
+    /** Agentur-Benutzer: zugeordneter Vermittler (nur Dashboard der eigenen Agentur). */
+    @Column(name = "vermittler_id")
+    private Long vermittlerId;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "benutzer_rolle", joinColumns = @JoinColumn(name = "benutzer_id"))
@@ -88,6 +91,8 @@ public class Benutzer {
     public String getOrganisationseinheit() { return organisationseinheit; }
     public void setOrganisationseinheit(String o) { this.organisationseinheit = o; }
     public boolean isAktiv() { return aktiv; }
+    public Long getVermittlerId() { return vermittlerId; }
+    public void setVermittlerId(Long vermittlerId) { this.vermittlerId = vermittlerId; }
     public void setAktiv(boolean aktiv) { this.aktiv = aktiv; }
     public Set<AppRolle> getRollen() { return rollen; }
     public void setRollen(Set<AppRolle> rollen) {
