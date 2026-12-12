@@ -225,11 +225,16 @@ input::placeholder, textarea::placeholder { color: #6c7473; }
 button.leise-knopf { background: none; border-color: transparent; color: var(--aktion); font-weight: 600; }
 button.leise-knopf:hover:not(:disabled) { border-color: var(--rand); }
 nav.seitenleiste { position: fixed; top: var(--kopf-hoehe); bottom: 0; left: 0; width: var(--leiste-breite); z-index: 15; display: flex; flex-direction: column; gap: 2px; padding: 1rem 0.75rem; background: #fff; border-right: 1px solid var(--rand-leicht); border-bottom: none; overflow-y: auto; }
-nav.seitenleiste .gruppe { font-size: var(--gr-klein); font-weight: 600; color: var(--leise); text-transform: uppercase; letter-spacing: 0.06em; margin: 0.9rem 0.6rem 0.25rem; }
-nav.seitenleiste .gruppe:first-child { margin-top: 0; }
-nav.seitenleiste a { display: block; padding: 0.5rem 0.7rem; border-radius: var(--radius); color: var(--text); text-decoration: none; font-size: var(--gr-gross); border-left: 3px solid transparent; }
-nav.seitenleiste a:hover { background: var(--flaeche); }
-nav.seitenleiste a.aktiv { background: var(--aktion-flaeche); border-left-color: var(--marke); font-weight: 600; }
+/* Seitenleiste: Überschriften (nicht klickbar) klar getrennt von den Einträgen (klickbar) */
+nav.seitenleiste .gruppe { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; font-weight: 700; color: var(--leise); text-transform: uppercase; letter-spacing: 0.09em; margin: 1.1rem 0.3rem 0.3rem; cursor: default; user-select: none; }
+nav.seitenleiste .gruppe::after { content: ""; flex: 1; border-top: 1px solid var(--rand); }
+nav.seitenleiste .gruppe:first-child { margin-top: 0.1rem; }
+nav.seitenleiste a { display: flex; align-items: center; justify-content: space-between; margin-left: 0.6rem; padding: 0.45rem 0.7rem; border-radius: var(--radius); color: var(--aktion-dunkel); text-decoration: none; font-size: var(--gr-gross); font-weight: 500; border-left: 3px solid transparent; }
+nav.seitenleiste a::after { content: "›"; font-size: 1.2em; line-height: 1; color: var(--aktion); opacity: 0.45; transition: transform 0.12s, opacity 0.12s; }
+nav.seitenleiste a:hover { background: var(--aktion-flaeche); color: var(--aktion-dunkel); }
+nav.seitenleiste a:hover::after { opacity: 1; transform: translateX(2px); }
+nav.seitenleiste a.aktiv { background: var(--aktion-flaeche); border-left-color: var(--marke); color: var(--text); font-weight: 700; text-decoration: none; }
+nav.seitenleiste a.aktiv::after { opacity: 1; }
 /* Tarifrechner: seine eigene Leiste klebt unter der Kopfleiste */
 .app:has(> .app-kopf) > nav:not(.seitenleiste) { top: var(--kopf-hoehe); }
 .app > header:not(.app-kopf) { background: #fff; }
@@ -315,3 +320,49 @@ nav.schrittnav a { padding: 0.35rem 0.55rem; }
 nav.schrittnav ol { gap: 0.1rem; }
 nav.schrittnav { font-size: var(--gr-text); }
 nav.schrittnav .nr { width: 1.2rem; height: 1.2rem; }
+
+/* Blättern in langen Stammdatenlisten und Vermittler-Suchfeld */
+.blaettern { display: flex; align-items: center; gap: 0.4rem; justify-content: flex-end; margin: 0 0 0.5rem; }
+.blaettern .leise { margin-right: 0.4rem; }
+.vermittler-suche { position: relative; display: flex; flex-direction: column; gap: 0.2rem; }
+.vermittler-suche input { width: 100%; box-sizing: border-box; }
+.vermittler-suche .vorschlaege { position: absolute; top: 2.1rem; left: 0; right: 0; z-index: 5; margin: 0; padding: 0.2rem 0; list-style: none; background: #fff; border: 1px solid var(--rand); border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); max-height: 22rem; overflow-y: auto; }
+.vermittler-suche .vorschlaege li { padding: 0.3rem 0.6rem; cursor: pointer; }
+.vermittler-suche .vorschlaege li.leise { cursor: default; }
+.vermittler-suche .vorschlaege li.markiert { background: var(--rand-leicht); }
+.kennzahlen-filter .agentur-wahl { display: flex; flex-direction: column; gap: 2px; font-size: var(--gr-klein); color: var(--leise); min-width: 18rem; }
+
+/* Versionsanzeige: was gerade läuft */
+.versionsanzeige { font-size: var(--gr-klein); color: var(--leise); line-height: 1.4; }
+.versionsanzeige.unten { margin-top: auto; padding: 1rem 0.6rem 0.2rem; border-top: 1px solid var(--rand-leicht); }
+.versionsanzeige.im-kopf { margin-right: 0.8rem; }
+.versionsanzeige.anmeldung-version { margin-top: 1.2rem; text-align: center; }
+
+/* Rechner: Kontextzeile (wofür wird gerechnet, wird gespeichert?) */
+.rechner-kontext { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.55rem 1.5rem; background: #fff; border-bottom: 1px solid var(--rand-leicht); font-size: var(--gr-text); }
+.speicher-kennz { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: var(--gr-klein); font-weight: 700; white-space: nowrap; }
+.speicher-kennz::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
+.speicher-kennz.ja { background: #e6f4ea; color: #1e6b34; }
+.speicher-kennz.nein { background: #fff4e0; color: #8a4b00; }
+
+/* Dialog „Neue Rechnung“ */
+.dialog.neue-rechnung { width: min(620px, 92vw); }
+.neue-rechnung .wahlen { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.8rem 0; }
+.neue-rechnung button.wahl { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; padding: 0.7rem 0.9rem; border-radius: 8px; }
+.neue-rechnung button.wahl b { color: var(--aktion-dunkel); font-size: var(--gr-gross); }
+.neue-rechnung button.wahl span { color: var(--leise); }
+.neue-rechnung button.wahl:hover:not(:disabled) { background: var(--aktion-flaeche); }
+.neue-rechnung button.wahl:disabled b { color: var(--leise); }
+.anfrage-wahl { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.8rem 0; }
+.anfrage-wahl input { width: 100%; box-sizing: border-box; }
+.anfrage-wahl ul.treffer { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto; border: 1px solid var(--rand-leicht); border-radius: 6px; }
+.anfrage-wahl ul.treffer li { border-bottom: 1px solid var(--rand-leicht); }
+.anfrage-wahl ul.treffer li.leise { padding: 0.5rem 0.7rem; }
+.anfrage-wahl ul.treffer button { width: 100%; text-align: left; border: none; border-radius: 0; padding: 0.5rem 0.7rem; background: none; }
+.anfrage-wahl ul.treffer button:hover { background: var(--aktion-flaeche); }
+.anfrage-wahl .leise-knopf { align-self: flex-start; }
+
+/* Anfragenliste: Knopf „Rechnen“ je Zeile */
+td.aktion { width: 1%; white-space: nowrap; }
+button.klein-knopf { padding: 0.15rem 0.6rem; font-size: var(--gr-klein); color: var(--aktion-dunkel); border-color: var(--aktion); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -21,7 +21,6 @@ import de.flotte.app.plattform.Audit;
 import de.flotte.app.plattform.Fehler;
 import de.flotte.app.sanierung.Massnahme;
 import de.flotte.app.sanierung.MassnahmeRepository;
-import de.flotte.app.stammdaten.Vermittler;
 import de.flotte.app.stammdaten.VermittlerRepository;
 import de.flotte.app.stammdaten.Vertriebsweg;
 
@@ -81,8 +80,7 @@ public class BudgetController {
     public BudgetListe budget(@RequestParam int jahr) {
         return new BudgetListe(jahr, budgets.findByJahrOrderByArtAscOrganisationseinheitAscVertriebswegAsc(jahr)
                 .stream().map(BudgetSicht::von).toList(),
-                vermittler.findAll().stream().map(Vermittler::getOrganisationseinheit)
-                        .filter(o -> o != null && !o.isBlank()).distinct().sorted().toList(),
+                vermittler.organisationseinheiten(),
                 Arrays.stream(Budgetart.values()).map(a -> new Wahl(a.name(), a.bezeichnung())).toList(),
                 List.of(new Wahl(Vertriebsweg.MAKLER.name(), Vertriebsweg.MAKLER.bezeichnung()),
                         new Wahl(Vertriebsweg.AUSSENDIENST.name(), Vertriebsweg.AUSSENDIENST.bezeichnung())));

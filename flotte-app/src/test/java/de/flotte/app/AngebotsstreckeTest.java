@@ -121,7 +121,15 @@ class AngebotsstreckeTest {
     @Test
     @Order(2)
     void anfrageAnlegenMitRegeln() throws Exception {
-        makler = aufruf(get("/api/stammdaten/vermittler?suche=makler"), UW, null, 200).get(0).get("id").asLong();
+        JsonNode seite = aufruf(get("/api/stammdaten/vermittler?suche=makler&groesse=1"), UW, null, 200);
+        assertThat(seite.get("groesse").asInt()).isEqualTo(1);
+        assertThat(seite.get("eintraege")).hasSize(1);
+        makler = seite.get("eintraege").get(0).get("id").asLong();
+        // Vorschlaege fuer das Suchfeld und Einzelabruf
+        JsonNode vorschlaege = aufruf(get("/api/stammdaten/vermittler/auswahl?suche=MAKLER&anzahl=5"), UW, null, 200);
+        assertThat(vorschlaege.size()).isBetween(1, 5);
+        assertThat(aufruf(get("/api/stammdaten/vermittler/" + makler), UW, null, 200).get("id").asLong())
+                .isEqualTo(makler);
         aufruf(post("/api/anfragen"), LESER, "{\"rahmenpolice\":\"40-9999901-10\",\"flottenname\":\"X\"}", 403);
 
         JsonNode f = aufruf(post("/api/anfragen"), UW, "{\"rahmenpolice\":\"40-99\",\"flottenname\":\"\"}", 400);
@@ -154,11 +162,33 @@ class AngebotsstreckeTest {
     }
 
     @Test
+    @Order(2)
+    void beendenNurMitRecht() throws Exception {
+        // Skript-Weg ohne oder mit falschem Schluessel: abgelehnt (die Anwendung laeuft weiter)
+        mvc.perform(post("/api/betrieb/beenden-lokal")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/betrieb/beenden-lokal").header("X-Beenden-Schluessel", "falsch"))
+                .andExpect(status().isForbidden());
+        // Knopf unter „Betrieb“: nur Administratoren
+        aufruf(post("/api/betrieb/beenden"), UW, null, 403);
+    }
+
+    @Test
     @Order(3)
     void angeboteRechnen() throws Exception {
         JsonNode vorlage = aufruf(get("/api/anfragen/" + anfrageId + "/rechner-vorlage"), UW, null, 200);
         assertThat(vorlage.get("gesamtFlotte").get("flottenname").asString()).isEqualTo("Testflotte A");
         assertThat(vorlage.get("gesamtFlotte").get("vdRd").asString()).isEqualTo("Makler VD Nord");
+
+        // Vorlage aus einer Proberechnung: Eingaben bleiben, Kopfdaten kommen aus der Anfrage
+        String probe = """
+                {"gesamtFlotte":{"flottenname":"Probe","rahmenpolice":"40-0000000-00","nachlass":0.07},
+                 "fahrzeuge":[{"anzahl":2,"segment":"PKW"}],"bestandsstrukturJeJahr":[],"migrationsnachlaesse":[]}""";
+        JsonNode ausProbe = aufruf(post("/api/anfragen/" + anfrageId + "/rechner-vorlage"), UW, probe, 200);
+        assertThat(ausProbe.get("gesamtFlotte").get("flottenname").asString()).isEqualTo("Testflotte A");
+        assertThat(ausProbe.get("gesamtFlotte").get("rahmenpolice").asString())
+                .isEqualTo(vorlage.get("gesamtFlotte").get("rahmenpolice").asString());
+        assertThat(ausProbe.get("gesamtFlotte").get("nachlass").asDouble()).isEqualTo(0.07);
+        assertThat(ausProbe.get("fahrzeuge")).hasSize(1);
 
         JsonNode r = aufruf(post("/api/anfragen/" + anfrageId + "/angebote"), UW, auftrag(null, F01), 200);
         assertThat(r.get("gespeichert").asBoolean()).as(r.toString()).isTrue();

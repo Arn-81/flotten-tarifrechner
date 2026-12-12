@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Feld, ZahlEingabe, useWerteliste } from "./hilfen";
 import { holen } from "./schnittstelle";
-import type { AnfrageDaten, BenutzerSicht, Rahmenvertrag, Vermittler } from "./typen";
+import type { AnfrageDaten, BenutzerSicht, Rahmenvertrag, Seite } from "./typen";
+import { vertriebswegText, VermittlerSuche } from "./vermittlerwahl";
 
 export const LEERE_ANFRAGE: AnfrageDaten = {
   rahmenpolice: null, flottenname: null, vermittlerId: null, branche: null, brancheInfo: null, vorversicherer: null,
@@ -22,32 +23,14 @@ export function rahmenpoliceMeldung(s: string | null): { ok: boolean; text: stri
   return { ok: true, text: "Nummer gültig" };
 }
 
-const vertriebswegText = (v: Vermittler) => (v.vertriebsweg === "MAKLER" ? "Makler" : v.vertriebsweg === "AUSSENDIENST" ? "Außendienst" : "sonstiger Vertriebsweg");
-const vermittlerText = (v: Vermittler) => `${v.vermittlerNr} · ${v.name}`;
-
-/** Suchfeld für Vermittler: Nummer oder Name tippen, Vorschläge aus den Stammdaten. */
-function VermittlerSuche(props: { liste: Vermittler[]; id: number | null; nurLesen?: boolean; onChange: (id: number | null) => void }) {
-  const gewaehlt = props.liste.find((v) => v.id === props.id) ?? null;
-  const [text, setText] = useState(gewaehlt ? vermittlerText(gewaehlt) : "");
-  useEffect(() => { setText(gewaehlt ? vermittlerText(gewaehlt) : ""); }, [gewaehlt?.id]);
-  const suche = (t: string) => {
-    setText(t);
-    const k = t.trim().toLowerCase();
-    const treffer = props.liste.filter((v) => vermittlerText(v).toLowerCase() === k || v.vermittlerNr === t.trim());
-    props.onChange(treffer.length === 1 ? treffer[0].id : null);
-  };
+/** Suchfeld für den Vermittler der Anfrage (Vorschläge kommen vom Server). */
+function VermittlerFeld(props: { id: number | null; nurLesen?: boolean; onChange: (id: number | null) => void }) {
   return (
-    <label className="efeld breit">
+    <div className="efeld breit">
       <span>Vermittler <b className="pflicht"> *</b></span>
-      <input list="vermittler-liste" value={text} readOnly={props.nurLesen} placeholder="Nummer oder Name eingeben …" onChange={(e) => suche(e.target.value)} />
-      <datalist id="vermittler-liste">
-        {props.liste.map((v) => <option key={v.id!} value={vermittlerText(v)}>{vertriebswegText(v)}{v.organisationseinheit ? ` · ${v.organisationseinheit}` : ""}</option>)}
-      </datalist>
-      <small className={gewaehlt ? "leise" : text ? "warn-text" : "leise"}>
-        {gewaehlt ? `${vertriebswegText(gewaehlt)} · ${gewaehlt.email ?? "keine Mailadresse hinterlegt"}`
-          : text ? "Kein eindeutiger Vermittler – bitte aus der Liste wählen" : `${props.liste.length} Vermittler in den Stammdaten`}
-      </small>
-    </label>
+      <VermittlerSuche id={props.id} nurLesen={props.nurLesen} onChange={(id) => props.onChange(id)}
+        hinweis={(v) => `${vertriebswegText(v)} · ${v.email ?? "keine Mailadresse hinterlegt"}`} />
+    </div>
   );
 }
 
@@ -57,10 +40,8 @@ export default function AnfrageFormular(props: { daten: AnfrageDaten; onChange: 
   const set = (feld: keyof AnfrageDaten) => (v: unknown) => props.onChange({ ...d, [feld]: v });
   const branchen = useWerteliste("BRANCHE");
   const vorversicherer = useWerteliste("VORVERSICHERER");
-  const [vermittler, setVermittler] = useState<Vermittler[]>([]);
   const [benutzer, setBenutzer] = useState<BenutzerSicht[]>([]);
   useEffect(() => {
-    holen<Vermittler[]>("/api/stammdaten/vermittler").then(setVermittler).catch(() => setVermittler([]));
     holen<BenutzerSicht[]>("/api/benutzer").then(setBenutzer).catch(() => setBenutzer([]));
   }, []);
   const ro = props.nurLesen;
@@ -69,8 +50,8 @@ export default function AnfrageFormular(props: { daten: AnfrageDaten; onChange: 
   useEffect(() => {
     setRv(null);
     if (!pruefung?.ok) return;
-    holen<Rahmenvertrag[]>(`/api/stammdaten/rahmenvertraege?suche=${encodeURIComponent(d.rahmenpolice!.trim())}`)
-      .then((l) => setRv(l.find((x) => x.rahmenpolice === d.rahmenpolice!.trim()) ?? null)).catch(() => setRv(null));
+    holen<Seite<Rahmenvertrag>>(`/api/stammdaten/rahmenvertraege?suche=${encodeURIComponent(d.rahmenpolice!.trim())}&groesse=5`)
+      .then((l) => setRv(l.eintraege.find((x) => x.rahmenpolice === d.rahmenpolice!.trim()) ?? null)).catch(() => setRv(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.rahmenpolice]);
   // Bekannter Rahmenvertrag: leere Felder aus den Stammdaten vorbelegen
@@ -95,7 +76,7 @@ export default function AnfrageFormular(props: { daten: AnfrageDaten; onChange: 
         {pruefung && <small className={pruefung.ok ? "ok-text" : "warn-text"}>{rv ? `Rahmenvertrag: ${rv.kundeName}` : pruefung.text}</small>}
       </label>
       <Feld label="Flottenname" pflicht breit wert={d.flottenname} onChange={ro ? undefined : set("flottenname")} />
-      <VermittlerSuche liste={vermittler} id={d.vermittlerId} nurLesen={ro} onChange={set("vermittlerId")} />
+      <VermittlerFeld id={d.vermittlerId} nurLesen={ro} onChange={set("vermittlerId")} />
       <Feld label="Eingangsdatum" typ="date" pflicht wert={d.eingangsdatum} onChange={ro ? undefined : set("eingangsdatum")} />
       <label className="efeld">
         <span>Branche</span>

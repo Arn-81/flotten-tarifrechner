@@ -1,6 +1,12 @@
 package de.flotte.app.plattform;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.BuildProperties;
+import org.springframework.boot.info.GitProperties;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,18 +26,36 @@ public class SitzungController {
     private final BenutzerRepository benutzer;
     private final TarifrechnerEigenschaften tarif;
     private final FlotteEigenschaften flotte;
+    private final Version version;
 
     public SitzungController(AktuellerBenutzer aktuell, BenutzerRepository benutzer, TarifrechnerEigenschaften tarif,
-                             FlotteEigenschaften flotte) {
+                             FlotteEigenschaften flotte, ObjectProvider<BuildProperties> build,
+                             ObjectProvider<GitProperties> git) {
         this.aktuell = aktuell;
         this.benutzer = benutzer;
         this.tarif = tarif;
         this.flotte = flotte;
+        this.version = Version.von(build.getIfAvailable(), git.getIfAvailable(), tarif.tarifversionen());
+    }
+
+    /**
+     * Welche Fassung laeuft? Aus META-INF/build-info.properties und git.properties (beim Bauen mit Maven erzeugt);
+     * fehlt eine Datei (z. B. Start aus der IDE), bleiben die Felder leer.
+     */
+    public record Version(String version, String buildZeit, String commit, String branch, String commitZeit,
+                          boolean geaendert, List<String> tarifversionen) {
+        static Version von(BuildProperties b, GitProperties g, List<String> tarifversionen) {
+            return new Version(b == null ? null : b.getVersion(),
+                    b == null ? null : Optional.ofNullable(b.getTime()).map(Instant::toString).orElse(null),
+                    g == null ? null : g.getShortCommitId(), g == null ? null : g.getBranch(),
+                    g == null ? null : Optional.ofNullable(g.getCommitTime()).map(Instant::toString).orElse(null),
+                    g != null && "true".equals(g.get("dirty")), tarifversionen);
+        }
     }
 
     public record Sitzung(boolean gesamtanwendung, boolean angemeldet, String kennung, String name,
                           List<String> rollen, String tarifrolle, String tarifrolleBezeichnung,
-                          String mailVersandmodus) {
+                          String mailVersandmodus, Version version) {
     }
 
     public record TarifrolleInfo(String name, TarifrechnerEigenschaften.Rolle rolle) {
@@ -51,7 +75,7 @@ public class SitzungController {
                         b.getRollen().stream().map(Enum::name).sorted().toList(), b.getTarifrolle(),
                         tarif.rollen().containsKey(b.getTarifrolle())
                                 ? tarif.rollen().get(b.getTarifrolle()).bezeichnung() : b.getTarifrolle(),
-                        modus))
-                .orElse(new Sitzung(true, false, null, null, List.of(), null, null, modus));
+                        modus, version))
+                .orElse(new Sitzung(true, false, null, null, List.of(), null, null, modus, version));
     }
 }

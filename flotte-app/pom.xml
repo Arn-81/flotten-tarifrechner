@@ -127,9 +127,38 @@
           <execution>
             <goals>
               <goal>repackage</goal>
+              <!-- META-INF/build-info.properties: Version und Build-Zeit fuer die Versionsanzeige -->
+              <goal>build-info</goal>
             </goals>
           </execution>
         </executions>
+      </plugin>
+      <plugin>
+        <!-- git.properties: Commit und Branch fuer die Versionsanzeige (ohne .git-Verzeichnis einfach leer) -->
+        <groupId>io.github.git-commit-id</groupId>
+        <artifactId>git-commit-id-maven-plugin</artifactId>
+        <version>10.1.0</version>
+        <executions>
+          <execution>
+            <goals><goal>revision</goal></goals>
+          </execution>
+        </executions>
+        <configuration>
+          <!-- natives git (ab Plugin 10): liest auch in einem Git-Worktree den richtigen Stand -->
+          <useNativeGit>true</useNativeGit>
+          <failOnNoGitDirectory>false</failOnNoGitDirectory>
+          <failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
+          <generateGitPropertiesFile>true</generateGitPropertiesFile>
+          <generateGitPropertiesFilename>${project.build.outputDirectory}/git.properties</generateGitPropertiesFilename>
+          <includeOnlyProperties>
+            <includeOnlyProperty>^git.branch$</includeOnlyProperty>
+            <includeOnlyProperty>^git.commit.id.abbrev$</includeOnlyProperty>
+            <includeOnlyProperty>^git.commit.id.full$</includeOnlyProperty>
+            <includeOnlyProperty>^git.commit.time$</includeOnlyProperty>
+            <includeOnlyProperty>^git.dirty$</includeOnlyProperty>
+          </includeOnlyProperties>
+          <dateFormat>yyyy-MM-dd'T'HH:mm:ssXXX</dateFormat>
+        </configuration>
       </plugin>
     </plugins>
   </build>

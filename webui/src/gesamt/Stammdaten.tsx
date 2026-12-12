@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { datum, Feld, Meldungen, useWerteliste, klickZeile } from "./hilfen";
-import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
+import { AppFehler, fehlerText, senden } from "./schnittstelle";
 import type { Rahmenvertrag, Sitzung, Vermittler } from "./typen";
+import { Blaettern, useSeitenListe, VermittlerSuche } from "./vermittlerwahl";
 
 const LEERER_VERMITTLER: Vermittler = {
   id: null, vermittlerNr: "", name: "", vertriebsweg: "MAKLER", organisationseinheit: null, servicebereich: null,
@@ -32,17 +33,13 @@ export default function Stammdaten({ sitzung }: { sitzung: Sitzung }) {
 }
 
 function VermittlerListe({ pflegen }: { pflegen: boolean }) {
-  const [liste, setListe] = useState<Vermittler[]>([]);
   const [suche, setSuche] = useState("");
+  const { daten, laedt, setSeite, neuLaden: laden } = useSeitenListe<Vermittler>("/api/stammdaten/vermittler", suche);
+  const liste = daten?.eintraege ?? [];
   const [form, setForm] = useState<Vermittler | null>(null);
   const [fehler, setFehler] = useState<{ text: string; meldungen: string[] } | null>(null);
   const oes = useWerteliste("ORGANISATIONSEINHEIT");
   const sbs = useWerteliste("SERVICEBEREICH");
-  const laden = () => holen<Vermittler[]>(`/api/stammdaten/vermittler?suche=${encodeURIComponent(suche)}`).then(setListe);
-  useEffect(() => {
-    laden();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suche]);
 
   async function speichern() {
     if (!form) return;
@@ -99,6 +96,7 @@ function VermittlerListe({ pflegen }: { pflegen: boolean }) {
           </div>
         </section>
       )}
+      <Blaettern daten={daten} laedt={laedt} onSeite={setSeite} />
       <div className="tabelle-rahmen">
         <table className="liste">
           <thead><tr><th>Nummer</th><th>Name</th><th>Vertriebsweg</th><th>VD/RD</th><th>Servicebereich</th><th>Mail</th><th>aktiv</th></tr></thead>
@@ -118,20 +116,12 @@ function VermittlerListe({ pflegen }: { pflegen: boolean }) {
 }
 
 function VertragsListe({ pflegen }: { pflegen: boolean }) {
-  const [liste, setListe] = useState<Rahmenvertrag[]>([]);
-  const [vermittler, setVermittler] = useState<Vermittler[]>([]);
   const [suche, setSuche] = useState("");
+  const { daten, laedt, setSeite, neuLaden: laden } = useSeitenListe<Rahmenvertrag>("/api/stammdaten/rahmenvertraege", suche);
+  const liste = daten?.eintraege ?? [];
   const [form, setForm] = useState<Rahmenvertrag | null>(null);
   const [fehler, setFehler] = useState<{ text: string; meldungen: string[] } | null>(null);
   const branchen = useWerteliste("BRANCHE");
-  const laden = () => holen<Rahmenvertrag[]>(`/api/stammdaten/rahmenvertraege?suche=${encodeURIComponent(suche)}`).then(setListe);
-  useEffect(() => {
-    laden();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suche]);
-  useEffect(() => {
-    holen<Vermittler[]>("/api/stammdaten/vermittler").then(setVermittler);
-  }, []);
 
   async function speichern() {
     if (!form) return;
@@ -160,13 +150,10 @@ function VertragsListe({ pflegen }: { pflegen: boolean }) {
             <Feld label="Rahmenpolice" pflicht wert={form.rahmenpolice} platzhalter="40-nnnnnnn-nn" onChange={set("rahmenpolice")} />
             <Feld label="Kunde" pflicht breit wert={form.kundeName} onChange={set("kundeName")} />
             <Feld label="Kundennummer" wert={form.kundenNr} onChange={set("kundenNr")} />
-            <label className="efeld breit">
+            <div className="efeld breit">
               <span>Vermittler</span>
-              <select value={form.vermittlerId ?? ""} onChange={(e) => set("vermittlerId")(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">–</option>
-                {vermittler.map((v) => <option key={v.id!} value={v.id!}>{v.vermittlerNr} · {v.name}</option>)}
-              </select>
-            </label>
+              <VermittlerSuche id={form.vermittlerId} onChange={(id) => set("vermittlerId")(id)} />
+            </div>
             <label className="efeld">
               <span>Branche</span>
               <select value={form.branche ?? ""} onChange={(e) => set("branche")(e.target.value || null)}>
@@ -193,6 +180,7 @@ function VertragsListe({ pflegen }: { pflegen: boolean }) {
           </div>
         </section>
       )}
+      <Blaettern daten={daten} laedt={laedt} onSeite={setSeite} />
       <div className="tabelle-rahmen">
         <table className="liste">
           <thead><tr><th>Rahmenpolice</th><th>Kunde</th><th>Vermittler</th><th>Branche</th><th>Vertragsstand</th><th>Beginn</th><th>iBAP</th></tr></thead>

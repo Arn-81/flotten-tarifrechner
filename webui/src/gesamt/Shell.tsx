@@ -5,6 +5,8 @@ import Anfragen from "./Anfragen";
 import AngebotRechnen from "./AngebotRechnen";
 import BenutzerSeite from "./Benutzer";
 import Kennzahlen from "./kennzahlen/Kennzahlen";
+import Versionsanzeige from "./versionsanzeige";
+import { NeueRechnungKnopf, PROBE_SCHLUESSEL, Speicherkennzeichen } from "./NeueRechnung";
 import Betrieb from "./Betrieb";
 import Stammdaten from "./Stammdaten";
 import Sanierung from "./sanierung/Sanierung";
@@ -35,7 +37,7 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
   const bereich = nurKennzahlen ? "kennzahlen" : (teile[0] ?? "anfragen");
 
   // Technische Einzelheiten (Bot, Host, JSON): nur mit der Rolle SANIERUNG, die die Schnittstellen dafür freigibt.
-  const betrieb = darf("SANIERUNG");
+  const betrieb = darf("SANIERUNG") || darf("ADMIN");
   const link = (ziel: string, text: string) => (
     <a className={bereich === ziel ? "aktiv" : ""} href={`#/${ziel}`} aria-current={bereich === ziel ? "page" : undefined}>{text}</a>
   );
@@ -52,6 +54,7 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
         {!nurKennzahlen && sitzung.mailVersandmodus !== "ECHT" && (
           <span className="modus" title="Mails verlassen die Testumgebung nicht">Testsystem: Mails {sitzung.mailVersandmodus === "DATEI" ? "als Datei" : "im Test-Postfach"}</span>
         )}
+        {nurKennzahlen && <Versionsanzeige version={sitzung.version} className="im-kopf" />}
         <span className="wer" title={`Kennung ${sitzung.kennung ?? ""}`}>{sitzung.name ?? sitzung.kennung}</span>
         <button className="leise-knopf" onClick={async () => { await abmelden(); onAbgemeldet(); }}>Abmelden</button>
       </header>
@@ -63,12 +66,13 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
           <div className="gruppe">Auswertung</div>
           {link("kennzahlen", "Kennzahlen")}
           <div className="gruppe">Werkzeuge</div>
-          {link("rechner", "Tarifrechner")}
+          {link("rechner", "Proberechnung")}
           <div className="gruppe">Daten</div>
           {link("stammdaten", "Stammdaten")}
           {(darf("ADMIN") || betrieb) && <div className="gruppe">Verwaltung</div>}
           {darf("ADMIN") && link("benutzer", "Benutzer")}
           {betrieb && link("betrieb", "Betrieb")}
+          <Versionsanzeige version={sitzung.version} className="unten" />
         </nav>
       )}
     </>
@@ -82,22 +86,47 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
         anfrageId={Number(teile[1])}
         angebotId={abfrage.get("angebot") ? Number(abfrage.get("angebot")) : null}
         alternative={abfrage.get("alternative") === "1"}
+        ausProbe={abfrage.get("aus") === "probe"}
+        schreiben={darf("SACHBEARBEITUNG")}
       />
     );
   }
-  if (bereich === "rechner") return <App kopf={kopf} />;
+  if (bereich === "rechner") {
+    const schreiben = darf("SACHBEARBEITUNG");
+    return (
+      <App
+        key={abfrage.get("neu") ?? "probe"}
+        kopf={kopf}
+        probe={{
+          speicherSchluessel: PROBE_SCHLUESSEL,
+          kontext: (
+            <>
+              <Speicherkennzeichen gespeichert={false} />
+              <span>Freie Rechnung ohne Anfrage. Ergebnis und Eingaben werden nicht in der Anwendung gespeichert.{schreiben ? " Zum Speichern: „Als Angebot speichern …“." : ""}</span>
+            </>
+          ),
+          aktionen: (eingabe) => (
+            <>
+              <NeueRechnungKnopf schreiben={schreiben} />
+              {schreiben && <NeueRechnungKnopf schreiben uebernahme={() => eingabe} text="Als Angebot speichern …" haupt />}
+            </>
+          ),
+        }}
+      />
+    );
+  }
 
   return (
     <div className="app">
       {kopf}
       <main className="seite" id="inhalt" tabIndex={-1}>
-        {bereich === "anfragen" && (!teile[1] || teile[1] === "neu") && <Anfragen key={teile[1] ?? "liste"} sitzung={sitzung} neu={teile[1] === "neu"} />}
+        {bereich === "anfragen" && (!teile[1] || teile[1] === "neu") && <Anfragen key={(teile[1] ?? "liste") + abfrage.toString()} sitzung={sitzung} neu={teile[1] === "neu"} danachRechnen={abfrage.get("rechnen")} />}
         {bereich === "anfragen" && teile[1] && teile[1] !== "neu" && <AnfrageDetailSeite key={teile[1]} id={Number(teile[1])} sitzung={sitzung} />}
         {bereich === "kennzahlen" && <Kennzahlen teile={nurKennzahlen && teile[0] !== "kennzahlen" ? [] : teile.slice(1)} />}
         {bereich === "stammdaten" && <Stammdaten sitzung={sitzung} />}
         {bereich === "sanierung" && darf("SANIERUNG") && <Sanierung teile={teile.slice(1)} />}
         {bereich === "benutzer" && darf("ADMIN") && <BenutzerSeite />}
-        {bereich === "betrieb" && betrieb && <Betrieb />}
+        {bereich === "betrieb" && betrieb && <Betrieb admin={darf("ADMIN")} sanierung={darf("SANIERUNG")} />}
       </main>
     </div>
   );

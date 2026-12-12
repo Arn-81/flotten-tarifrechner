@@ -4,6 +4,7 @@ import { euro } from "../format";
 import type { Bestaetigungen, Ergebnis, Flottenanfrage } from "../types";
 import { fehlerText, holen, senden } from "./schnittstelle";
 import { gehe } from "./Shell";
+import { NeueRechnungKnopf, Speicherkennzeichen, UEBERNAHME_SCHLUESSEL } from "./NeueRechnung";
 import type { AnfrageDetail, AngebotDetail, AngebotZeile, RechenAntwort } from "./typen";
 
 /**
@@ -11,8 +12,8 @@ import type { AnfrageDetail, AngebotDetail, AngebotZeile, RechenAntwort } from "
  * (Entwurf) gespeichert; weitere Berechnungen aktualisieren denselben Entwurf. Versendete Angebote sind nur
  * ansehbar; Änderungen daran ergeben ein neues Angebot.
  */
-export default function AngebotRechnen(props: { kopf: ReactNode; anfrageId: number; angebotId: number | null; alternative: boolean }) {
-  const [start, setStart] = useState<{ eingabe: Flottenanfrage; anfrage: AnfrageDetail; angebot: AngebotZeile | null } | null>(null);
+export default function AngebotRechnen(props: { kopf: ReactNode; anfrageId: number; angebotId: number | null; alternative: boolean; ausProbe?: boolean; schreiben?: boolean }) {
+  const [start, setStart] = useState<{ eingabe: Flottenanfrage; anfrage: AnfrageDetail; angebot: AngebotZeile | null; ausProbe: boolean } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [gespeichert, setGespeichert] = useState<AngebotZeile | null>(null);
   const [bezeichnung, setBezeichnung] = useState("");
@@ -26,12 +27,17 @@ export default function AngebotRechnen(props: { kopf: ReactNode; anfrageId: numb
           const d = await holen<AngebotDetail>(`/api/angebote/${props.angebotId}`);
           entwurf.current = d.angebot.status === "ENTWURF" ? d.angebot : null;
           setBezeichnung(d.angebot.bezeichnung);
-          setStart({ eingabe: d.eingabe, anfrage, angebot: d.angebot });
+          setStart({ eingabe: d.eingabe, anfrage, angebot: d.angebot, ausProbe: false });
         } else {
-          const eingabe = await holen<Flottenanfrage>(`/api/anfragen/${props.anfrageId}/rechner-vorlage`);
+          // Aus einer Proberechnung übernommen: deren Eingaben plus Kopfdaten der Anfrage
+          const probe = props.ausProbe ? sessionStorage.getItem(UEBERNAHME_SCHLUESSEL) : null;
+          const eingabe = probe
+            ? await senden<Flottenanfrage>("POST", `/api/anfragen/${props.anfrageId}/rechner-vorlage`, JSON.parse(probe))
+            : await holen<Flottenanfrage>(`/api/anfragen/${props.anfrageId}/rechner-vorlage`);
+          if (probe) sessionStorage.removeItem(UEBERNAHME_SCHLUESSEL);
           const aktiv = anfrage.angebote.filter((x) => x.status !== "VERWORFEN").length;
           setBezeichnung(aktiv === 0 ? "Hauptangebot" : `Alternative ${aktiv}`);
-          setStart({ eingabe, anfrage, angebot: null });
+          setStart({ eingabe, anfrage, angebot: null, ausProbe: !!probe });
         }
       } catch (e) {
         setFehler(fehlerText(e));
@@ -56,11 +62,30 @@ export default function AngebotRechnen(props: { kopf: ReactNode; anfrageId: numb
   }
 
   const titel = `${start.anfrage.flottenname} · ${start.anfrage.rahmenpolice}`;
+  // Kopfzeile: wofür wird gerechnet, und wird gespeichert?
+  const aktuell = gespeichert ?? (nurAnsehen ? null : start.angebot);
+  const kontext = (
+    <>
+      <Speicherkennzeichen gespeichert={!!props.schreiben} text={!props.schreiben ? "wird nicht gespeichert (nur Lesen)" : undefined} />
+      <span>
+        Anfrage <b>{start.anfrage.flottenname}</b>
+        {" · "}
+        {nurAnsehen && !gespeichert
+          ? <>Angebot {start.angebot!.nummer} „{start.angebot!.bezeichnung}“ ist versendet und bleibt unverändert; eine neue Berechnung wird als <b>neues Angebot</b> gespeichert.</>
+          : aktuell
+            ? <>Angebot {aktuell.nummer} „{aktuell.bezeichnung}“ (Entwurf): jede Berechnung aktualisiert diesen Entwurf.</>
+            : <>neues Angebot „{bezeichnung || "…"}“: wird beim ersten „Prüfen &amp; rechnen“ gespeichert.</>}
+        {start.ausProbe && <> Eingaben aus der Proberechnung übernommen.</>}
+      </span>
+    </>
+  );
   return (
     <App
       kopf={props.kopf}
       einbettung={{
         titel,
+        kontext,
+        aktionen: <NeueRechnungKnopf schreiben={!!props.schreiben} />,
         anfrage: start.eingabe,
         zurueck: () => gehe(`anfragen/${props.anfrageId}`),
         rechne: nurAnsehen

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { berechne, ladeKatalog, ladeRollen, ladeTarifversionen } from "./api";
-import { beispiel } from "./beispiel";
+import { beispiel, leereEingabe } from "./beispiel";
 import { euro, isoDatum, prozentZeigen, zahlLesen, zahlZeigen } from "./format";
 import { ZahlFeld } from "./eingaben";
 import FahrzeugListe from "./FahrzeugListe";
@@ -91,9 +91,34 @@ export interface Einbettung {
   zurueck: () => void;
   kopf?: ReactNode;
   statuszeile?: ReactNode;
+  /** Wofür wird gerechnet und wird gespeichert? (Zeile unter dem Titel) */
+  kontext?: ReactNode;
+  /** Zusätzliche Knöpfe im Kopf, z. B. „Neue Rechnung“ */
+  aktionen?: ReactNode;
 }
 
-export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kopf?: ReactNode } = {}) {
+/**
+ * Freie Proberechnung in der Gesamtanwendung: wird nicht gespeichert, startet leer und kann als Angebot zu einer
+ * Anfrage übernommen werden.
+ */
+export interface Probe {
+  /** Eingaben bleiben für diese Browser-Sitzung erhalten (sessionStorage) */
+  speicherSchluessel: string;
+  kontext?: ReactNode;
+  aktionen: (eingabe: Flottenanfrage) => ReactNode;
+}
+
+function gemerkt(schluessel: string | undefined): Flottenanfrage | null {
+  if (!schluessel) return null;
+  try {
+    const t = sessionStorage.getItem(schluessel);
+    return t ? (JSON.parse(t) as Flottenanfrage) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function App({ einbettung, kopf, probe }: { einbettung?: Einbettung; kopf?: ReactNode; probe?: Probe } = {}) {
   const [versionen, setVersionen] = useState<{ id: string }[]>([]);
   const [version, setVersion] = useState<string>("");
   const [katalog, setKatalog] = useState<Katalog | null>(null);
@@ -101,7 +126,7 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
   const [rolle, setRolle] = useState<string>("vertrieb");
   const [benutzerId, setBenutzerId] = useState<string>("TEST01");
   const [stichtag, setStichtag] = useState<string>("");
-  const [anfrage, setAnfrage] = useState<Flottenanfrage>(einbettung?.anfrage ?? beispiel);
+  const [anfrage, setAnfrage] = useState<Flottenanfrage>(() => einbettung?.anfrage ?? gemerkt(probe?.speicherSchluessel) ?? leereEingabe());
   const [strukturArt, setStrukturArt] = useState<"durchschnitt" | "jahre">("durchschnitt");
   const [bestaetigungen, setBestaetigungen] = useState<Bestaetigungen>(KEINE_BESTAETIGUNG);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
@@ -129,6 +154,10 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
   useEffect(() => {
     if (version) ladeKatalog(version).then(setKatalog).catch((e) => setFehler(String(e.message ?? e)));
   }, [version]);
+
+  useEffect(() => {
+    if (probe) sessionStorage.setItem(probe.speicherSchluessel, JSON.stringify(anfrage));
+  }, [probe, anfrage]);
 
   const aktiveRolle = rollen.find((r) => r.name === rolle)?.rolle;
   const strukturNoetig = anfrage.gesamtFlotte.bestandsstrukturKonstant === "nein";
@@ -178,7 +207,14 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
     }
   }
 
-  function speichern() {
+  function neuStarten(start: Flottenanfrage) {
+    geaendert(start);
+    setErgebnis(null);
+    setDialogOffen(false);
+    setSchritt("kunde");
+  }
+
+  function exportieren() {
     const blob = new Blob([JSON.stringify(anfrage, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -186,7 +222,7 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
     a.click();
   }
 
-  function laden(datei: File) {
+  function importieren(datei: File) {
     datei.text().then((t) => {
       try {
         geaendert(JSON.parse(t));
@@ -207,7 +243,7 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
       <header>
         <div className="titel">
           {einbettung && <button onClick={einbettung.zurueck}>← Zurück zur Anfrage</button>}
-          <h1>{einbettung ? einbettung.titel : "Flotten-Tarifrechner"}</h1>
+          <h1>{einbettung ? einbettung.titel : probe ? "Proberechnung" : "Flotten-Tarifrechner"}</h1>
           <span className="version">Tarifversion</span>
           <select aria-label="Tarifversion" value={version} onChange={(e) => setVersion(e.target.value)}>
             {versionen.map((v) => (
@@ -243,14 +279,18 @@ export default function App({ einbettung, kopf }: { einbettung?: Einbettung; kop
             Rechendatum
             <input type="date" value={stichtag} onChange={(e) => setStichtag(e.target.value)} />
           </label>
-          <button className="neben" onClick={speichern}>Speichern</button>
-          <label className="datei neben">
-            Öffnen
-            <input type="file" accept="application/json" onChange={(e) => e.target.files?.[0] && laden(e.target.files[0])} />
+          <button className="neben" onClick={exportieren} title="Eingaben als JSON-Datei herunterladen (speichert nichts in der Anwendung)">Eingaben exportieren</button>
+          <label className="datei neben" title="Eingaben aus einer JSON-Datei laden">
+            Eingaben importieren
+            <input type="file" accept="application/json" onChange={(e) => { if (e.target.files?.[0]) importieren(e.target.files[0]); e.target.value = ""; }} />
           </label>
-          {!einbettung && <button className="neben" onClick={() => { geaendert(beispiel); setErgebnis(null); }}>Beispiel</button>}
+          {!einbettung && <button className="neben" onClick={() => neuStarten(leereEingabe())} title="Alle Eingaben löschen und leer beginnen">Neu / Felder leeren</button>}
+          {!einbettung && <button className="neben" onClick={() => neuStarten(beispiel)} title="Beispielflotte „Testflotte A“ laden">Beispiel laden</button>}
+          {einbettung?.aktionen}
+          {probe?.aktionen(anfrage)}
         </div>
       </header>
+      {(einbettung?.kontext || probe) && <div className="rechner-kontext">{einbettung ? einbettung.kontext : probe!.kontext}</div>}
 
       <nav>
         {SCHRITTE.map((x, n) => {

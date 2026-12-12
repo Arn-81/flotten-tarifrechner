@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Rolle } from "../types";
 import { Feld, Meldungen, klickZeile } from "./hilfen";
 import { AppFehler, fehlerText, holen, senden } from "./schnittstelle";
-import type { BenutzerSicht, Vermittler } from "./typen";
+import type { BenutzerSicht } from "./typen";
+import { VermittlerSuche } from "./vermittlerwahl";
 
 const LEER: BenutzerSicht = {
   id: null, kennung: "", name: "", email: null, telefon: null, tarifrolle: "underwriter", organisationseinheit: null,
@@ -15,14 +16,14 @@ export default function BenutzerSeite() {
   const [rollen, setRollen] = useState<{ name: string; beschreibung: string }[]>([]);
   const [tarifrollen, setTarifrollen] = useState<{ name: string; rolle: Rolle }[]>([]);
   const [form, setForm] = useState<BenutzerSicht | null>(null);
-  const [vermittler, setVermittler] = useState<Vermittler[]>([]);
+  const [organisationen, setOrganisationen] = useState<string[]>([]);
   const [fehler, setFehler] = useState<{ text: string; meldungen: string[] } | null>(null);
   const laden = () => holen<BenutzerSicht[]>("/api/benutzer").then(setListe);
   useEffect(() => {
     laden();
     holen<{ name: string; beschreibung: string }[]>("/api/benutzer/rollen").then(setRollen);
     holen<{ name: string; rolle: Rolle }[]>("/api/tarifrollen").then(setTarifrollen).catch(() => setTarifrollen([]));
-    holen<Vermittler[]>("/api/stammdaten/vermittler").then(setVermittler).catch(() => setVermittler([]));
+    holen<string[]>("/api/stammdaten/vermittler/organisationseinheiten").then(setOrganisationen).catch(() => setOrganisationen([]));
   }, []);
 
   async function speichern() {
@@ -64,19 +65,16 @@ export default function BenutzerSeite() {
               <span>RD / VD {form.rollen.includes("FUEHRUNG") && <b className="pflicht">*</b>}</span>
               <input list="organisationseinheiten" value={form.organisationseinheit ?? ""} onChange={(e) => set("organisationseinheit")(e.target.value || null)} />
               <datalist id="organisationseinheiten">
-                {[...new Set(vermittler.map((v) => v.organisationseinheit).filter(Boolean))].sort().map((o) => <option key={o!} value={o!} />)}
+                {organisationen.map((o) => <option key={o} value={o} />)}
               </datalist>
               <small>Führungskräfte sehen nur die Kennzahlen dieser RD/VD.</small>
             </label>
             {form.rollen.includes("AGENTUR") && (
-              <label className="efeld breit">
+              <div className="efeld breit">
                 <span>Agentur / Vermittler <b className="pflicht">*</b></span>
-                <select value={form.vermittlerId ?? ""} onChange={(e) => set("vermittlerId")(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">– bitte wählen –</option>
-                  {vermittler.map((v) => <option key={v.id!} value={v.id!}>{v.name} ({v.vermittlerNr})</option>)}
-                </select>
+                <VermittlerSuche id={form.vermittlerId} onChange={(id) => set("vermittlerId")(id)} />
                 <small>Die Agentur sieht nur die Anfragen und Sanierungsfälle dieses Vermittlers.</small>
-              </label>
+              </div>
             )}
             <label className="efeld"><span>aktiv</span><input type="checkbox" checked={form.aktiv} onChange={(e) => set("aktiv")(e.target.checked)} /></label>
             <div className="efeld voll">
