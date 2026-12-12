@@ -144,6 +144,8 @@
           </execution>
         </executions>
         <configuration>
+          <!-- natives git: liest auch in einem Git-Worktree den richtigen Stand -->
+          <useNativeGit>true</useNativeGit>
           <failOnNoGitDirectory>false</failOnNoGitDirectory>
           <failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
           <generateGitPropertiesFile>true</generateGitPropertiesFile>
