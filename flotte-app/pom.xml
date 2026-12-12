@@ -15,6 +15,7 @@
     <openhtmltopdf.version>1.2.5</openhtmltopdf.version>
     <greenmail.version>2.1.17</greenmail.version>
     <poi.version>5.4.1</poi.version>
+    <jackcess.version>4.0.8</jackcess.version>
   </properties>
 
   <dependencies>
@@ -74,6 +75,12 @@
       <groupId>org.apache.poi</groupId>
       <artifactId>poi-ooxml</artifactId>
       <version>${poi.version}</version>
+    </dependency>
+    <!-- Datenmigration: liest die Access-Datenbanken (.accdb) direkt, ohne ODBC-Treiber, auf Windows wie Linux -->
+    <dependency>
+      <groupId>com.healthmarketscience.jackcess</groupId>
+      <artifactId>jackcess</artifactId>
+      <version>${jackcess.version}</version>
     </dependency>
     <!-- Datenbanken: H2 fuer den lokalen Betrieb ohne Installation, PostgreSQL als Zielsystem -->
     <dependency>

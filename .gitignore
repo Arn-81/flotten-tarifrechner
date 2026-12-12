@@ -12,3 +12,7 @@ dist/
 webui/node_modules/
 daten/
 flotte-app/daten/
+daten-migration/
+flotte-app/daten-migration/
+*.accdb
+*.mdb

@@ -17,7 +17,7 @@ import java.util.Locale;
  * weil Bot Sandra sie so erhaelt. Die Merkmale werden einmalig aus dem Wortlaut abgeleitet und sind danach eigene
  * Felder, die nicht mehr am Text haengen.
  */
-final class GrundKatalog {
+public final class GrundKatalog {
 
     private GrundKatalog() {
     }
@@ -101,7 +101,7 @@ final class GrundKatalog {
     }
 
     /** Einmalige Ableitung der Merkmale aus dem Wortlaut des Altsystems. */
-    static Grund merkmale(Grund g, int sortierung) {
+    public static Grund merkmale(Grund g, int sortierung) {
         String t = g.getText().toLowerCase(Locale.GERMAN);
         if (t.contains("kündigung durch kunde")) {
             g.setKuendigung(Grund.Kuendigung.KUNDE);
@@ -115,7 +115,7 @@ final class GrundKatalog {
             g.setKuendigung(Grund.Kuendigung.VORHERIGE_AKTION);
         }
         g.setKeinBotExport(t.contains("kein bot"));
-        g.setFachlichLeer(t.equals(KEINE_RELEVANZ));
+        g.setFachlichLeer(t.strip().equals(KEINE_RELEVANZ.toLowerCase(Locale.GERMAN)));
         g.setZuschlagPflicht(!g.isNein() && !g.istKuendigung()
                 && (t.startsWith("zuschlag") || t.startsWith("bap (zuschlag") || t.startsWith("umsetzung ibap")));
         g.setSortierung(sortierung);
