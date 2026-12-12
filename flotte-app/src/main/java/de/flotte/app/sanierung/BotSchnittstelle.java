@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -86,9 +87,15 @@ public class BotSchnittstelle {
     public List<Kandidat> kandidaten(LocalDate heute) {
         Map<Aktionstyp, BotExportregel> regel = new LinkedHashMap<>();
         regeln.findAll().forEach(r -> regel.put(r.getAktionstyp(), r));
+        // Hostauftraege in einer Abfrage laden: eine Abfrage je Massnahme loeste vor jeder Abfrage einen Dirty-Check
+        // aller bisher geladenen Massnahmen aus; mit den migrierten Daten dauerte ein Aufruf mehrere Minuten.
+        Map<Long, List<Hostauftrag>> jeMassnahme = new HashMap<>();
+        for (Hostauftrag h : auftraege.findFuerMassnahmenMitStatus(MassnahmeStatus.ERLEDIGT)) {
+            jeMassnahme.computeIfAbsent(h.getMassnahmeId(), x -> new ArrayList<>()).add(h);
+        }
         List<Kandidat> k = new ArrayList<>();
         for (Massnahme m : massnahmen.findByStatus(MassnahmeStatus.ERLEDIGT)) {
-            k.add(pruefen(m, auftraege.findByMassnahmeIdOrderByIdAsc(m.getId()), regel.get(m.getAktionstyp()), heute));
+            k.add(pruefen(m, jeMassnahme.getOrDefault(m.getId(), List.of()), regel.get(m.getAktionstyp()), heute));
         }
         k.sort(Comparator.comparing((Kandidat x) -> !x.bereit())
                 .thenComparing(x -> !x.kuendigungWuerttembergische())
@@ -157,15 +164,18 @@ public class BotSchnittstelle {
 
     // ------------------------------------------------------------------ Export
 
-    /** Naechsten bereiten Vorgang an den Bot geben; leer, wenn nichts bereit ist. */
-    public Optional<Hostauftrag> naechster(String bot) {
+    /**
+     * Naechsten bereiten Vorgang an den Bot geben; leer, wenn nichts bereit ist. Synchronisiert, damit zwei
+     * gleichzeitige Aufrufe (Doppelklick, Bot und Oberflaeche) nicht denselben Vorgang zweimal uebergeben.
+     */
+    public synchronized Optional<Hostauftrag> naechster(String bot) {
         String b = bot == null || bot.isBlank() ? eigenschaften.bot().standardBot() : bot.trim().toUpperCase(Locale.ROOT);
         return tx.execute(s -> kandidaten(LocalDate.now()).stream().filter(Kandidat::bereit).findFirst()
                 .map(k -> exportieren(k, b)));
     }
 
     /** Wie {@link #naechster}, zusaetzlich als BotExport_&lt;Bot&gt;.json in den Exportordner (bisheriger Dateiweg). */
-    public Optional<Hostauftrag> naechsterAlsDatei(String bot) {
+    public synchronized Optional<Hostauftrag> naechsterAlsDatei(String bot) {
         String b = bot == null || bot.isBlank() ? eigenschaften.bot().standardBot() : bot.trim().toUpperCase(Locale.ROOT);
         Path ziel = eigenschaften.bot().exportOrdner().resolve("BotExport_" + b + ".json");
         if (Files.exists(ziel)) {

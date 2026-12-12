@@ -16,6 +16,7 @@ export default function Host({ ansicht = "fach" }: { ansicht?: "fach" | "betrieb
   const [fehler, setFehler] = useState<string | null>(null);
   const [klaeren, setKlaeren] = useState<{ a: AuftragSicht; art: "erledigt" | "verwerfen" } | null>(null);
   const [text, setText] = useState("");
+  const [laeuft, setLaeuft] = useState(false);
 
   function laden() {
     holen<HostSicht>(`/api/sanierung/host?alle=${alle}`).then(setH).catch((e) => setFehler(fehlerText(e)));
@@ -54,10 +55,13 @@ export default function Host({ ansicht = "fach" }: { ansicht?: "fach" | "betrieb
         <section className="karte">
           <div className="karte-kopf">
             <h3>{bereit.length} Vorgänge bereit</h3>
-            <button className="haupt" disabled={bereit.length === 0} onClick={() => versuch(async () => {
-              const a = await senden<AuftragSicht>("POST", "/api/sanierung/host/naechster");
-              setMeldung(`Vorgang an Bot ${a.bot.charAt(0) + a.bot.slice(1).toLowerCase()} übergeben.`);
-            })}>Nächsten Vorgang bereitstellen</button>
+            <button className="haupt" disabled={bereit.length === 0 || laeuft} onClick={() => {
+              setLaeuft(true);
+              versuch(async () => {
+                const a = await senden<AuftragSicht>("POST", "/api/sanierung/host/naechster");
+                setMeldung(`Vorgang an Bot ${a.bot.charAt(0) + a.bot.slice(1).toLowerCase()} übergeben.`);
+              }).finally(() => setLaeuft(false));
+            }}>{laeuft ? "Wird bereitgestellt …" : "Nächsten Vorgang bereitstellen"}</button>
           </div>
           <p className="klein leise">Reihenfolge: Kündigungen zuerst, dann nach Umsetzungstermin. Technische Einzelheiten stehen unter „Betrieb“.</p>
           <table className="liste">
