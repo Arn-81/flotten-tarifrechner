@@ -2,6 +2,7 @@ import { useState } from "react";
 import { anmelden, fehlerText } from "./schnittstelle";
 import type { Version } from "./typen";
 import Versionsanzeige from "./versionsanzeige";
+import { Logo } from "./erscheinung";
 
 export default function Anmeldung({ onAngemeldet, version }: { onAngemeldet: () => void; version?: Version | null }) {
   const [kennung, setKennung] = useState("");
@@ -30,7 +31,7 @@ export default function Anmeldung({ onAngemeldet, version }: { onAngemeldet: () 
   return (
     <div className="anmeldung">
       <form onSubmit={los}>
-        <img className="logo" src="/logo-wuerttembergische.png" alt="Württembergische" />
+        <Logo className="logo" />
         <h1>Flotte</h1>
         <p className="erklaerung">Anfragen, Angebote und Tarifrechner Kfz-Flotte</p>
         <label>

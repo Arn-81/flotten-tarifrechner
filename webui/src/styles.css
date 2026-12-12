@@ -1,143 +1,253 @@
 /*
- * Design-Tokens der Gesamtanwendung (Entscheidungen vom 12.12.2026, angelehnt an wuerttembergische.de):
- * Aktionsfarbe Petrol, Orange-Rot nur als Markenakzent (Logo, aktive Navigation), Schwarz/Grau für Text und Linien.
- * Hausschrift WWType, sobald Lizenz und Dateien vorliegen (siehe gesamt/gesamt.css, @font-face). Bis dahin greift
- * die lokal ausgelieferte, frei lizenzierte Source Sans 3.
+ * Design-Tokens der Gesamtanwendung: Apple-Stil mit Hell- und Dunkelmodus (Projektvorgabe vom 12.12.2026).
+ * Flächen #F5F5F7 / #FFFFFF (hell) und #000000 / #1C1C1E (dunkel), Glas für Kopf, Seitenleiste und Dialoge,
+ * Systemschrift, Akzentfarbe Petrol. Jede Farbe steht hier einmal als light-dark()-Paar; der Modus folgt dem
+ * System oder dem Umschalter in der Kopfleiste (data-theme="light" | "dark" auf <html>).
+ * Die alten Variablennamen (--flaeche, --rand, --leise, --aktion …) zeigen auf die neuen Tokens, damit alle
+ * bestehenden Regeln mitziehen.
  */
+/* Source Sans 3 bleibt nur für die Kunden-Rückmeldeseite (W&W-Look) */
 @font-face { font-family: "Source Sans 3"; font-weight: 400; font-display: swap; src: url("/fonts/source-sans-3-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Source Sans 3"; font-weight: 600; font-display: swap; src: url("/fonts/source-sans-3-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Source Sans 3"; font-weight: 700; font-display: swap; src: url("/fonts/source-sans-3-latin-700-normal.woff2") format("woff2"); }
+
 :root {
-  /* Farben: Marke, Aktion, Text, Flächen */
-  --marke: #f84914;            /* Logo-Orange-Rot: nur Akzent, nie als Knopf- oder Textfarbe */
-  --aktion: #007a8c;           /* Petrol: Hauptknöpfe, Links, Fokus-Umrandung von Zweitknöpfen (5,1 : 1 auf Weiß) */
-  --aktion-dunkel: #00606e;
-  --aktion-hell: #e8f5f6;
-  --aktion-flaeche: #f3fafa;
-  --text: #111111;
-  --leise: #565f5d;            /* Zweittext: 6,4 : 1 auf Weiß */
-  --rand: #d1d5d5;
-  --rand-leicht: #e6e8e8;
-  --flaeche: #f5f6f6;
-  --fehler: #b3261e;
-  --fehler-hell: #fbe9e7;
-  --fokus: #8c6cad;            /* Fokusrahmen wie auf der Website */
-  /* Alte Namen bleiben als Verweise, damit bestehende Regeln die neuen Farben bekommen */
-  --akzent: var(--aktion);
-  --akzent-hell: var(--aktion-hell);
-  --widerspruch: #f4b4b4;
-  --ergaenzen: #f6d77a;
-  --ggf: #fbefc4;
-  --rahmen: #d9c2ee;
-  /* Schrift: Skala 12 / 14 / 16 / 18 / 24 px */
-  --schrift: "WWType", "Source Sans 3", Helvetica, Arial, sans-serif;
+  color-scheme: light dark;
+  /* Flächen */
+  --bg: light-dark(#f5f5f7, #000000);
+  --karte: light-dark(#ffffff, #1c1c1e);
+  --karte-2: light-dark(#f2f2f5, #2c2c2e);       /* Felder, Hover, Segment-Hintergrund */
+  --karte-3: light-dark(#e8e8ed, #3a3a3c);       /* Hover auf --karte-2, aktives Segment im Dunkeln */
+  --glas: light-dark(rgba(255, 255, 255, 0.75), rgba(23, 23, 23, 0.75));
+  --glas-filter: blur(24px) saturate(180%);
+  /* Text */
+  --text: light-dark(#1d1d1f, #f5f5f7);
+  --text-2: light-dark(#6e6e73, #98989d);       /* Zweittext: 5,1 : 1 auf Weiß, 6,6 : 1 auf #1C1C1E */
+  --text-3: light-dark(#8e8e93, #6e6e73);       /* nur Platzhalter und Gesperrtes */
+  /* Linien: Hairlines statt harter Ränder */
+  --hair: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.10));
+  --sep: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.10));
+  --linie: light-dark(rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.20));
+  /* Akzent Petrol (hell 5,1 : 1 auf Weiß; dunkel heller Ton mit 8 : 1 auf #1C1C1E) */
+  --akzent-farbe: light-dark(#007a8c, #3cc4d6);
+  --akzent-hover: light-dark(#00606e, #62d3e2);
+  --akzent-auf: light-dark(#ffffff, #00262b);     /* Schrift auf Akzentfläche */
+  --akzent-ton: light-dark(rgba(0, 122, 140, 0.10), rgba(60, 196, 214, 0.16));
+  --akzent-ton-2: light-dark(rgba(0, 122, 140, 0.18), rgba(60, 196, 214, 0.26));
+  --marke: #f84914;                               /* Logo-Orange-Rot: nur Akzent, nie Knopf- oder Textfarbe */
+  /* Bedeutungsfarben: Schrift und Ton */
+  --info: light-dark(#0b4f9c, #7cb8ff);    --info-ton: light-dark(#e8f1fd, rgba(10, 132, 255, 0.18));
+  --warn: light-dark(#6b4a00, #ffd66b);    --warn-ton: light-dark(#fff3d6, rgba(255, 204, 0, 0.16));
+  --ok: light-dark(#14632f, #6fe08f);      --ok-ton: light-dark(#e4f6ea, rgba(48, 209, 88, 0.16));
+  --fehler: light-dark(#b3261e, #ff8a80);  --fehler-ton: light-dark(#fde8e7, rgba(255, 69, 58, 0.16));
+  --neutral: light-dark(#48484d, #c7c7cc); --neutral-ton: light-dark(#efeff2, rgba(255, 255, 255, 0.08));
+  --warn-rand: light-dark(#e2b23a, rgba(255, 204, 0, 0.45));
+  /* Prüffarben des Tarifrechners (gleiche Bedeutung wie im Excel) */
+  --widerspruch: light-dark(#f4b4b4, rgba(255, 69, 58, 0.38));
+  --ergaenzen: light-dark(#f6d77a, rgba(255, 204, 0, 0.34));
+  --ggf: light-dark(#fbefc4, rgba(255, 214, 10, 0.16));
+  --rahmen: light-dark(#d9c2ee, rgba(191, 90, 242, 0.32));
+  /* Diagramme */
+  --diagramm-1: light-dark(#257de0, #409cff);
+  --diagramm-2: light-dark(#f47230, #ff9f5a);
+  --diagramm-3: light-dark(#00a383, #30d5a8);
+  --diagramm-gitter: light-dark(#ececf0, #2c2c2e);
+  --diagramm-wahl: light-dark(#f0f0f4, #2c2c2e);
+  --diagramm-hilfslinie: light-dark(#a1a1a6, #636366);
+  --balken: var(--diagramm-1);
+  --balken-ueber: light-dark(#dc3c3d, #ff6961);
+  /* Schatten: weich und diffus, im Dunkeln trägt der Flächenkontrast */
+  --schatten: 0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0)), 0 6px 24px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0));
+  --schatten-2: 0 24px 70px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.6)), 0 2px 8px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.3));
+  --schatten-segment: 0 1px 3px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.4));
+  /* Fokus */
+  --fokus: color-mix(in srgb, var(--akzent-farbe) 60%, transparent);
+  /* Alte Namen als Verweise */
+  --aktion: var(--akzent-farbe);
+  --aktion-dunkel: var(--akzent-hover);
+  --aktion-hell: var(--akzent-ton-2);
+  --aktion-flaeche: var(--akzent-ton);
+  --akzent: var(--akzent-farbe);
+  --akzent-hell: var(--akzent-ton);
+  --leise: var(--text-2);
+  --rand: var(--sep);
+  --rand-leicht: var(--hair);
+  --flaeche: var(--bg);
+  --fehler-hell: var(--fehler-ton);
+  /* Schrift: Systemschrift, Skala 12 / 14 / 16 / 20 / 28 px */
+  --schrift: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --gr-klein: 12px;
   --gr-text: 14px;
   --gr-gross: 16px;
-  --gr-titel: 18px;
-  --gr-seite: 24px;
-  --radius: 8px;
-  --radius-klein: 4px;
+  --gr-titel: 20px;
+  --gr-seite: 28px;
+  /* Radien */
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --r-xl: 24px;
+  --radius: var(--r-m);
+  --radius-klein: var(--r-s);
+  /* Bewegung */
+  --feder: linear(0, 0.25 7%, 0.6 16%, 0.85 27%, 0.97 40%, 1.01 55%, 1);
   --kopf-hoehe: 56px;
-  --leiste-breite: 216px;
+  --leiste-breite: 232px;
   font-family: var(--schrift);
   font-size: var(--gr-text);
   line-height: 1.45;
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--flaeche); }
-.laden { padding: 3rem; color: var(--leise); }
-header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 0.8rem 1.5rem; background: #fff; border-bottom: 1px solid var(--rand); }
-.titel { display: flex; align-items: center; gap: 0.6rem; }
-h1 { font-size: var(--gr-titel); margin: 0 0.8rem 0 0; color: var(--akzent); }
-.version { color: var(--leise); }
+body { margin: 0; background: var(--bg); color: var(--text); }
+.laden { padding: 3rem; color: var(--text-2); }
+h1, h2, h3, h4 { letter-spacing: -0.01em; }
+
+/* Tarifrechner: Kopf mit Titel und Feldern */
+header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem 2rem; background: var(--karte); border-bottom: 1px solid var(--hair); }
+.titel { display: flex; align-items: center; gap: 0.75rem; }
+h1 { font-size: var(--gr-titel); margin: 0 0.8rem 0 0; color: var(--text); font-weight: 700; letter-spacing: -0.02em; }
+.version { color: var(--text-2); }
 .kopf-felder { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: end; }
-.kopf-felder label { display: flex; flex-direction: column; font-size: var(--gr-klein); color: var(--leise); gap: 2px; }
-nav { display: flex; gap: 0.3rem; padding: 0.6rem 1.5rem; background: #fff; border-bottom: 1px solid var(--rand); position: sticky; top: 0; z-index: 2; }
-nav button { background: none; border: none; padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer; color: var(--text); font-size: var(--gr-text); }
-nav button.aktiv { background: var(--akzent-hell); color: var(--akzent); font-weight: 600; }
-nav button:disabled { color: #aab2bd; cursor: default; }
+.kopf-felder label { display: flex; flex-direction: column; font-size: var(--gr-klein); color: var(--text-2); gap: 4px; }
+
+/* Tarifrechner: Schrittleiste als Segmented Control, klebt als Glas oben */
+nav { display: flex; align-items: center; gap: 0.25rem; padding: 0.6rem 2rem; background: var(--glas); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter); border-bottom: 1px solid var(--hair); position: sticky; top: 0; z-index: 2; }
+nav button { position: relative; isolation: isolate; background: none; border: none; padding: 0.5rem 0.95rem; border-radius: 10px; cursor: pointer; color: var(--text-2); font-size: var(--gr-text); font-weight: 500; min-height: 36px; }
+nav button:hover:not(:disabled) { color: var(--text); background: var(--karte-2); }
+nav button.aktiv { color: var(--text); font-weight: 600; }
+nav button.aktiv:not(:has(.reiter-marke)) { background: var(--karte); box-shadow: var(--schatten-segment); }
+nav .reiter-marke { position: absolute; inset: 0; z-index: -1; border-radius: 10px; background: var(--karte); box-shadow: var(--schatten-segment); }
+:root[data-theme="dark"] nav .reiter-marke { background: var(--karte-3); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) nav .reiter-marke { background: var(--karte-3); } }
+nav button:disabled { color: var(--text-3); cursor: default; }
 nav .luecke { flex: 1; }
-button { font: inherit; padding: 0.4rem 0.8rem; border: 1px solid var(--rand); background: #fff; border-radius: 6px; cursor: pointer; }
-button.haupt, nav button.haupt { background: var(--akzent); color: #fff; border-color: var(--akzent); font-weight: 600; }
-button.haupt:disabled { opacity: 0.6; }
-button.klein { padding: 0 0.4rem; border: none; color: var(--leise); }
-label.datei { position: relative; overflow: hidden; display: inline-block; padding: 0.4rem 0.8rem; border: 1px solid var(--rand); border-radius: 6px; background: #fff; cursor: pointer; color: var(--text) !important; font-size: var(--gr-text) !important; }
+
+/* Knöpfe: Haupt (Akzent), Standard (ruhige Fläche), leise (nur Text) */
+button { font: inherit; padding: 0.45rem 1rem; border: 1px solid transparent; background: var(--karte-2); color: var(--text); border-radius: var(--r-m); cursor: pointer; min-height: 36px; font-weight: 500; transition: transform 0.1s ease-out, background-color 0.15s, box-shadow 0.15s, color 0.15s; }
+button:hover:not(:disabled) { background: var(--karte-3); }
+button:active:not(:disabled) { transform: scale(0.98); }
+button.haupt, nav button.haupt { background: var(--akzent-farbe); color: var(--akzent-auf); border-color: transparent; font-weight: 600; }
+button.haupt:hover:not(:disabled), nav button.haupt:hover:not(:disabled) { background: var(--akzent-hover); color: var(--akzent-auf); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+button.klein { padding: 0 0.4rem; min-height: 0; border: none; background: none; color: var(--text-2); }
+button.klein:hover:not(:disabled) { background: var(--karte-2); color: var(--text); }
+label.datei { position: relative; overflow: hidden; display: inline-flex; align-items: center; min-height: 36px; padding: 0.45rem 1rem; border-radius: var(--r-m); background: var(--karte-2); cursor: pointer; color: var(--text) !important; font-size: var(--gr-text) !important; font-weight: 500; transition: background-color 0.15s, transform 0.1s; }
+label.datei:hover { background: var(--karte-3); }
+label.datei:active { transform: scale(0.98); }
 label.datei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-input, select { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid var(--rand); border-radius: 4px; background: #fff; }
-input.zahl { text-align: right; width: 7rem; }
-main { padding: 1rem 1.5rem 3rem; max-width: 1500px; }
-.hinweis { margin: 0.8rem 1.5rem 0; padding: 0.6rem 0.9rem; border-radius: 6px; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
-.hinweis.ok { background: #e3f4e8; }
-.hinweis.warn { background: #fff4d6; }
-.hinweis.fehler { background: #fde2e2; }
+
+/* Felder */
+input, select, textarea { font: inherit; color: var(--text); padding: 0.45rem 0.7rem; border: 1px solid transparent; border-radius: var(--r-m); background: var(--karte-2); transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s; }
+input:hover:not(:disabled):not([readonly]), select:hover:not(:disabled), textarea:hover:not(:disabled):not([readonly]) { border-color: var(--sep); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--akzent-farbe); box-shadow: 0 0 0 4px var(--akzent-ton); background: var(--karte); }
+input::placeholder, textarea::placeholder { color: var(--text-3); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--akzent-farbe); width: 1rem; height: 1rem; padding: 0; }
+input.zahl { text-align: right; width: 7rem; font-variant-numeric: tabular-nums; }
+input[type="date"], input[type="number"] { font-variant-numeric: tabular-nums; }
+main { padding: 1.5rem 2rem 3rem; max-width: 1500px; }
+
+/* Hinweise */
+.hinweis { margin: 1rem 2rem 0; padding: 0.75rem 1rem; border-radius: var(--r-m); display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; background: var(--karte-2); color: var(--text); }
+.hinweis.ok { background: var(--ok-ton); }
+.hinweis.warn { background: var(--warn-ton); }
+.hinweis.fehler { background: var(--fehler-ton); }
 .legende { display: flex; gap: 0.4rem; font-size: var(--gr-klein); }
-.legende span { padding: 0 0.4rem; border-radius: 3px; }
+.legende span { padding: 0.05rem 0.5rem; border-radius: 6px; }
 .f-widerspruch { background: var(--widerspruch) !important; }
 .f-ergaenzen { background: var(--ergaenzen) !important; }
 .f-ggf { background: var(--ggf) !important; }
 .f-rahmen { background: var(--rahmen) !important; }
-.formular fieldset { background: #fff; border: 1px solid var(--rand); border-radius: 8px; margin: 0 0 1rem; padding: 0.8rem 1rem 1rem; }
-.formular legend { font-weight: 600; padding: 0 0.4rem; }
-.feld { display: grid; grid-template-columns: minmax(220px, 340px) minmax(180px, 280px) 1fr; gap: 0.2rem 1rem; align-items: start; padding: 0.35rem 0; border-bottom: 1px solid #f0f2f4; }
-.feld label { padding-top: 0.35rem; }
+
+/* Formular des Tarifrechners: Karten statt Kästen */
+.formular fieldset { background: var(--karte); border: 1px solid var(--hair); border-radius: var(--r-l); box-shadow: var(--schatten); margin: 0 0 1.25rem; padding: 1rem 1.5rem 1.25rem; }
+.formular legend { font-weight: 600; font-size: var(--gr-gross); padding: 0.2rem 0.6rem; margin-left: -0.6rem; border-radius: var(--r-s); background: var(--karte); letter-spacing: -0.01em; }
+.feld { display: grid; grid-template-columns: minmax(220px, 340px) minmax(180px, 280px) 1fr; gap: 0.2rem 1.25rem; align-items: start; padding: 0.5rem 0; border-bottom: 1px solid var(--sep); }
+.feld:last-child { border-bottom: none; }
+.feld label { padding-top: 0.45rem; }
 .feld select, .feld input { width: 100%; }
 .feld input.zahl { width: 100%; }
-.feldhinweis { color: var(--leise); font-size: var(--gr-klein); white-space: pre-line; padding-top: 0.35rem; }
-.erklaerung { color: var(--leise); font-size: var(--gr-klein); }
+.feldhinweis { color: var(--text-2); font-size: var(--gr-klein); white-space: pre-line; padding-top: 0.45rem; }
+.erklaerung { color: var(--text-2); font-size: var(--gr-klein); }
 .umschalter { display: flex; gap: 1.5rem; margin: 0.5rem 0 1rem; }
-table { border-collapse: collapse; background: #fff; }
-th, td { border: 1px solid var(--rand); padding: 0.25rem 0.4rem; }
-th { background: #eef0f3; font-weight: 600; font-size: var(--gr-klein); text-align: left; white-space: pre-line; }
+
+/* Tabellen: keine Gitter, nur Hairlines zwischen Zeilen */
+table { border-collapse: collapse; background: var(--karte); font-variant-numeric: tabular-nums; }
+th, td { border: none; border-bottom: 1px solid var(--sep); padding: 0.35rem 0.5rem; }
+th { background: var(--karte); color: var(--text-2); font-weight: 600; font-size: var(--gr-klein); text-align: left; white-space: pre-line; }
 .raster input.zahl { width: 6rem; }
 .jahre { display: flex; flex-wrap: wrap; gap: 1rem; }
-.tabelle-rahmen { overflow-x: auto; background: #fff; border-radius: 8px; padding: 0.5rem; border: 1px solid var(--rand); margin-bottom: 0.8rem; }
-table.fahrzeuge td { padding: 0.15rem; }
-table.fahrzeuge input { width: 100%; min-width: 3.5rem; border-color: transparent; background: transparent; }
-table.fahrzeuge input:focus { border-color: var(--akzent); background: #fff; }
+.tabelle-rahmen { overflow-x: auto; background: var(--karte); border-radius: var(--r-l); padding: 0.5rem 0.75rem; border: 1px solid var(--hair); box-shadow: var(--schatten); margin-bottom: 1rem; }
+table.fahrzeuge td { padding: 0.2rem; }
+table.fahrzeuge input { width: 100%; min-width: 3.5rem; border-color: transparent; background: transparent; border-radius: var(--r-s); padding: 0.3rem 0.45rem; }
+table.fahrzeuge input:hover { border-color: var(--sep); }
+table.fahrzeuge input:focus { border-color: var(--akzent-farbe); background: var(--karte); }
 table.fahrzeuge input.zahl { width: 5rem; }
 td.mitte { text-align: center; }
-td.nr { color: var(--leise); text-align: right; }
+td.nr { color: var(--text-2); text-align: right; }
 td.betrag { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.kacheln { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1rem; }
-.kachel { background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.8rem 1rem; min-width: 180px; }
-.k-titel { color: var(--leise); font-size: var(--gr-klein); }
-.k-wert { font-size: var(--gr-titel); font-weight: 600; margin: 0.2rem 0; font-variant-numeric: tabular-nums; }
-.k-unter { color: var(--leise); font-size: var(--gr-klein); }
+
+/* Kennzahlen im Ergebnis */
+.kacheln { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1.25rem; }
+.kachel { background: var(--karte); border: 1px solid var(--hair); border-radius: var(--r-l); box-shadow: var(--schatten); padding: 1rem 1.25rem; min-width: 180px; }
+.k-titel { color: var(--text-2); font-size: var(--gr-klein); }
+.k-wert { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin: 0.2rem 0; font-variant-numeric: tabular-nums; }
+.k-unter { color: var(--text-2); font-size: var(--gr-klein); }
 table.kennzahlen { margin-bottom: 1rem; }
-table.angebote tr.sb-kopf td { background: #f7f8fa; font-size: var(--gr-klein); color: var(--leise); }
-.meldungen { margin-top: 1.5rem; background: #fff; border: 1px solid var(--rand); border-radius: 8px; padding: 0.6rem 1rem; }
-.meldungen h3 { margin: 0.2rem 0 0.4rem; font-size: var(--gr-text); }
+table.angebote tr.sb-kopf td { background: var(--karte-2); font-size: var(--gr-klein); color: var(--text-2); }
+.meldungen { margin-top: 1.5rem; background: var(--karte); border: 1px solid var(--hair); border-radius: var(--r-l); box-shadow: var(--schatten); padding: 1rem 1.5rem; }
+.meldungen h3 { margin: 0.2rem 0 0.5rem; font-size: var(--gr-gross); }
 .meldungen ul { margin: 0; padding-left: 1.2rem; }
-.meldungen li { margin: 0.25rem 0; }
-.meldungen li.fehler { color: #9b1c1c; }
+.meldungen li { margin: 0.3rem 0; }
+.meldungen li.fehler { color: var(--fehler); }
 .meldungen .art { font-weight: 600; }
-.dialog-hintergrund { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
-.dialog { background: #fff; border-radius: 10px; padding: 1.2rem 1.5rem; max-width: 640px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); }
-.dialog h2 { margin-top: 0; font-size: var(--gr-gross); }
-.knoepfe { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+
+/* Dialoge: Glas-Sheet über gedimmtem Hintergrund, erscheint mit Federbewegung */
+.dialog-hintergrund { position: fixed; inset: 0; background: light-dark(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.5)); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 40; animation: scrim-ein 0.25s ease-out; }
+.dialog { background: var(--glas); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border: 1px solid var(--hair); border-radius: var(--r-xl); padding: 1.6rem 1.8rem; max-width: 640px; box-shadow: var(--schatten-2); animation: dialog-ein 0.45s var(--feder); }
+.dialog h2 { margin-top: 0; font-size: var(--gr-titel); letter-spacing: -0.02em; }
+@keyframes scrim-ein { from { opacity: 0; } }
+@keyframes dialog-ein { from { opacity: 0; transform: scale(0.94); filter: blur(6px); } 40% { opacity: 1; filter: none; } }
+.knoepfe { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem; }
+
 /* Geführte Eingabe */
-nav .zaehler { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: var(--ergaenzen); color: var(--text); font-size: var(--gr-klein); font-weight: 600; }
-.weiter { display: flex; gap: 0.6rem; margin: 0.5rem 0 1rem; }
+nav .zaehler { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.4rem; border-radius: 999px; background: var(--ergaenzen); color: var(--text); font-size: var(--gr-klein); font-weight: 600; font-variant-numeric: tabular-nums; }
+.weiter { display: flex; gap: 0.6rem; margin: 0.75rem 0 1rem; }
 .weiter .luecke, .werkzeuge .luecke { flex: 1; }
-.aus-anfrage { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: baseline; background: #fff; border: 1px dashed var(--rand); border-radius: 8px; padding: 0.6rem 1rem; margin-bottom: 1rem; }
+.aus-anfrage { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: baseline; background: var(--karte); border: 1px dashed var(--linie); border-radius: var(--r-l); padding: 0.75rem 1.25rem; margin-bottom: 1.25rem; }
 .feldblock .umschalter { margin: 0.3rem 0 0; }
-.umschalter-zeile { background: #fafbfc; }
-.werkzeuge { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 0.6rem; }
+.umschalter-zeile { background: var(--karte-2); }
+.werkzeuge { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 0.75rem; }
 .knoepfe-klein { display: flex; gap: 0.4rem; }
 .klein { font-size: var(--gr-klein); }
-.leise { color: var(--leise); }
+.leise { color: var(--text-2); }
 table.gefuehrt select { border-color: transparent; background: transparent; max-width: 15rem; width: auto; }
-table.gefuehrt select:focus, table.gefuehrt select:hover { border-color: var(--rand); background: #fff; }
+table.gefuehrt select:focus, table.gefuehrt select:hover { border-color: var(--sep); background: var(--karte); }
 table.gefuehrt select.segment { min-width: 14rem; }
-table.gefuehrt input:disabled { background: #f3f4f6; }
-table.gefuehrt .entfaellt { color: #b4bcc6; font-size: var(--gr-klein); padding: 0 0.3rem; white-space: nowrap; }
+table.gefuehrt input:disabled { background: var(--karte-2); opacity: 0.6; }
+table.gefuehrt .entfaellt { color: var(--text-3); font-size: var(--gr-klein); padding: 0 0.3rem; white-space: nowrap; }
 table.gefuehrt .hsn { display: grid; grid-template-columns: 4.5rem 4.5rem; gap: 0.2rem; }
-table.gefuehrt .hsn input { min-width: 0; border-color: var(--rand); }
+table.gefuehrt .hsn input { min-width: 0; border-color: var(--sep); }
 table.gefuehrt .hsn .klein { grid-column: 1 / 3; max-width: 9.2rem; line-height: 1.2; }
 table.gefuehrt input.zahl { width: 4.5rem; }
 table.gefuehrt th { min-width: 4rem; }
 .umschalter-zeile .umschalter { grid-column: 2 / 4; margin: 0.3rem 0 0; }
 .umschalter label { white-space: nowrap; display: inline-flex; gap: 0.35rem; align-items: center; }
 .umschalter-zeile .umschalter input { width: auto; }
+
+/* Weniger Bewegung, weniger Transparenz, mehr Kontrast */
+@keyframes dialog-blende { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  button:active:not(:disabled), label.datei:active { transform: none; }
+  .dialog { animation: dialog-blende 0.2s ease-out; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glas: var(--karte); --glas-filter: none; }
+  .dialog, .dialog-hintergrund { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --glas: var(--karte); --glas-filter: none; --hair: var(--text-2); --sep: var(--text-2); --text-2: light-dark(#3a3a3c, #d1d1d6); }
+}

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { zahlZeigen } from "../../format";
 
 /** Kategorische Farben in fester Reihenfolge (farbfehlsichtig geprüft), höchstens drei Reihen je Diagramm. */
-export const REIHENFARBEN = ["#257de0", "#f47230", "#00b894"];
+export const REIHENFARBEN = ["var(--diagramm-1)", "var(--diagramm-2)", "var(--diagramm-3)"];
 
 export interface Reihe {
   name: string;
@@ -75,21 +75,21 @@ export function Linien(props: {
         >
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={rand.l} x2={breite - rand.r} y1={y(t)} y2={y(t)} stroke="#e8ebef" />
+              <line x1={rand.l} x2={breite - rand.r} y1={y(t)} y2={y(t)} style={{ stroke: "var(--diagramm-gitter)" }} />
               <text x={rand.l - 6} y={y(t) + 4} textAnchor="end" className="achse">{zahlZeigen(t)}</text>
             </g>
           ))}
           {achse.map((a, i) => i % beschriftungAlle === 0 && (
             <text key={a + i} x={x(i)} y={hoehe - 6} textAnchor="middle" className="achse">{a}</text>
           ))}
-          {aktiv !== null && saeule && <rect x={x(aktiv) - band / 2} y={rand.o} width={band} height={innenH} fill="#eef3f4" />}
-          {aktiv !== null && !saeule && <line x1={x(aktiv)} x2={x(aktiv)} y1={rand.o} y2={rand.o + innenH} stroke="#9aa5b1" strokeDasharray="3 3" />}
+          {aktiv !== null && saeule && <rect x={x(aktiv) - band / 2} y={rand.o} width={band} height={innenH} style={{ fill: "var(--diagramm-wahl)" }} />}
+          {aktiv !== null && !saeule && <line x1={x(aktiv)} x2={x(aktiv)} y1={rand.o} y2={rand.o + innenH} style={{ stroke: "var(--diagramm-hilfslinie)" }} strokeDasharray="3 3" />}
           {saeule && reihen.map((r, k) => {
             const b = (band * 0.76) / reihen.length;
             return (
               <g key={r.name}>
                 {r.werte.map((v, i) => (
-                  <rect key={i} x={x(i) - (band * 0.76) / 2 + k * b} y={y(v)} width={Math.max(1, b - 1)} height={Math.max(0, rand.o + innenH - y(v))} fill={REIHENFARBEN[k]} rx={1} />
+                  <rect key={i} x={x(i) - (band * 0.76) / 2 + k * b} y={y(v)} width={Math.max(1, b - 1)} height={Math.max(0, rand.o + innenH - y(v))} style={{ fill: REIHENFARBEN[k] }} rx={1} />
                 ))}
               </g>
             );
@@ -98,13 +98,13 @@ export function Linien(props: {
             <g key={r.name}>
               <polyline
                 fill="none"
-                stroke={REIHENFARBEN[k]}
+                style={{ stroke: REIHENFARBEN[k] }}
                 strokeWidth={2}
                 strokeLinejoin="round"
                 points={r.werte.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
               />
               {aktiv !== null && (
-                <circle cx={x(aktiv)} cy={y(r.werte[aktiv] ?? 0)} r={4.5} fill={REIHENFARBEN[k]} stroke="#fff" strokeWidth={2} />
+                <circle cx={x(aktiv)} cy={y(r.werte[aktiv] ?? 0)} r={4.5} style={{ fill: REIHENFARBEN[k], stroke: "var(--karte)" }} strokeWidth={2} />
               )}
             </g>
           ))}

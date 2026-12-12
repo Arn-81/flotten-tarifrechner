@@ -12,6 +12,20 @@ import Stammdaten from "./Stammdaten";
 import Sanierung from "./sanierung/Sanierung";
 import { abmelden } from "./schnittstelle";
 import type { Sitzung } from "./typen";
+import { Calculator, ChartColumn, Database, Inbox, Settings2, Users, Wrench, type LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
+import { DarstellungKnopf, FEDER, Logo } from "./erscheinung";
+
+/** Symbole der Hauptnavigation (lucide, Strichstärke 1,75). */
+const SYMBOLE: Record<string, LucideIcon> = {
+  anfragen: Inbox,
+  sanierung: Wrench,
+  kennzahlen: ChartColumn,
+  rechner: Calculator,
+  stammdaten: Database,
+  benutzer: Users,
+  betrieb: Settings2,
+};
 
 /** Einfache Navigation über den Hash (#/anfragen/12), damit Links und „Zurück“ im Browser funktionieren. */
 function useRoute(): [string[], URLSearchParams] {
@@ -38,16 +52,24 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
 
   // Technische Einzelheiten (Bot, Host, JSON): nur mit der Rolle SANIERUNG, die die Schnittstellen dafür freigibt.
   const betrieb = darf("SANIERUNG") || darf("ADMIN");
-  const link = (ziel: string, text: string) => (
-    <a className={bereich === ziel ? "aktiv" : ""} href={`#/${ziel}`} aria-current={bereich === ziel ? "page" : undefined}>{text}</a>
-  );
+  const link = (ziel: string, text: string) => {
+    const aktiv = bereich === ziel;
+    const Symbol = SYMBOLE[ziel];
+    return (
+      <a className={aktiv ? "aktiv" : ""} href={`#/${ziel}`} aria-current={aktiv ? "page" : undefined}>
+        {aktiv && <motion.span layoutId="nav-marke" className="nav-marke" transition={FEDER} />}
+        {Symbol && <Symbol size={18} strokeWidth={1.75} aria-hidden="true" />}
+        {text}
+      </a>
+    );
+  };
 
   const kopf = (
     <>
       <a className="sprung" href="#inhalt" onClick={(e) => { e.preventDefault(); document.getElementById("inhalt")?.focus(); }}>Zum Inhalt springen</a>
       <header className="app-kopf">
         <a className="marke" href={nurKennzahlen ? "#/kennzahlen" : "#/anfragen"} title="Zur Startseite">
-          <img src="/logo-wuerttembergische.png" alt="Württembergische" />
+          <Logo />
           <span>Flotte</span>
         </a>
         <span className="luecke" />
@@ -55,6 +77,7 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
           <span className="modus" title="Mails verlassen die Testumgebung nicht">Testsystem: Mails {sitzung.mailVersandmodus === "DATEI" ? "als Datei" : "im Test-Postfach"}</span>
         )}
         {nurKennzahlen && <Versionsanzeige version={sitzung.version} className="im-kopf" />}
+        <DarstellungKnopf />
         <span className="wer" title={`Kennung ${sitzung.kennung ?? ""}`}>{sitzung.name ?? sitzung.kennung}</span>
         <button className="leise-knopf" onClick={async () => { await abmelden(); onAbgemeldet(); }}>Abmelden</button>
       </header>
