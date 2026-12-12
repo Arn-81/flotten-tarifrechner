@@ -38,6 +38,6 @@ function Anwendung() {
 
   if (sitzung === null) return <div className="laden">Lade …</div>;
   if (sitzung === "eigenstaendig") return <App />;
-  if (!sitzung.angemeldet) return <Anmeldung onAngemeldet={laden} />;
+  if (!sitzung.angemeldet) return <Anmeldung onAngemeldet={laden} version={sitzung.version} />;
   return <Shell sitzung={sitzung} onAbgemeldet={laden} />;
 }

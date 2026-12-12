@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { anmelden, fehlerText } from "./schnittstelle";
+import type { Version } from "./typen";
+import Versionsanzeige from "./versionsanzeige";
 
-export default function Anmeldung({ onAngemeldet }: { onAngemeldet: () => void }) {
+export default function Anmeldung({ onAngemeldet, version }: { onAngemeldet: () => void; version?: Version | null }) {
   const [kennung, setKennung] = useState("");
   const [passwort, setPasswort] = useState("");
   const [fehler, setFehler] = useState<string | null>(null);
@@ -41,6 +43,7 @@ export default function Anmeldung({ onAngemeldet }: { onAngemeldet: () => void }
         </label>
         {fehler && <div className="hinweis fehler" role="alert">{fehler}</div>}
         <button className="haupt" disabled={laeuft}>{laeuft ? "Anmelden …" : "Anmelden"}</button>
+        <Versionsanzeige version={version} className="anmeldung-version" />
       </form>
     </div>
   );

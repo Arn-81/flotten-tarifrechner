@@ -326,3 +326,9 @@ nav.schrittnav .nr { width: 1.2rem; height: 1.2rem; }
 .vermittler-suche .vorschlaege li.leise { cursor: default; }
 .vermittler-suche .vorschlaege li.markiert { background: var(--rand-leicht); }
 .kennzahlen-filter .agentur-wahl { display: flex; flex-direction: column; gap: 2px; font-size: var(--gr-klein); color: var(--leise); min-width: 18rem; }
+
+/* Versionsanzeige: was gerade läuft */
+.versionsanzeige { font-size: var(--gr-klein); color: var(--leise); line-height: 1.4; }
+.versionsanzeige.unten { margin-top: auto; padding: 1rem 0.6rem 0.2rem; border-top: 1px solid var(--rand-leicht); }
+.versionsanzeige.im-kopf { margin-right: 0.8rem; }
+.versionsanzeige.anmeldung-version { margin-top: 1.2rem; text-align: center; }

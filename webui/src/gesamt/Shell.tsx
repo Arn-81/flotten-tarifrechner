@@ -5,6 +5,7 @@ import Anfragen from "./Anfragen";
 import AngebotRechnen from "./AngebotRechnen";
 import BenutzerSeite from "./Benutzer";
 import Kennzahlen from "./kennzahlen/Kennzahlen";
+import Versionsanzeige from "./versionsanzeige";
 import Betrieb from "./Betrieb";
 import Stammdaten from "./Stammdaten";
 import Sanierung from "./sanierung/Sanierung";
@@ -52,6 +53,7 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
         {!nurKennzahlen && sitzung.mailVersandmodus !== "ECHT" && (
           <span className="modus" title="Mails verlassen die Testumgebung nicht">Testsystem: Mails {sitzung.mailVersandmodus === "DATEI" ? "als Datei" : "im Test-Postfach"}</span>
         )}
+        {nurKennzahlen && <Versionsanzeige version={sitzung.version} className="im-kopf" />}
         <span className="wer" title={`Kennung ${sitzung.kennung ?? ""}`}>{sitzung.name ?? sitzung.kennung}</span>
         <button className="leise-knopf" onClick={async () => { await abmelden(); onAbgemeldet(); }}>Abmelden</button>
       </header>
@@ -69,6 +71,7 @@ export default function Shell({ sitzung, onAbgemeldet }: { sitzung: Sitzung; onA
           {(darf("ADMIN") || betrieb) && <div className="gruppe">Verwaltung</div>}
           {darf("ADMIN") && link("benutzer", "Benutzer")}
           {betrieb && link("betrieb", "Betrieb")}
+          <Versionsanzeige version={sitzung.version} className="unten" />
         </nav>
       )}
     </>

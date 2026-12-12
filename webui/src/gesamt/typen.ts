@@ -9,6 +9,18 @@ export interface Sitzung {
   tarifrolle: string | null;
   tarifrolleBezeichnung: string | null;
   mailVersandmodus: string;
+  version?: Version | null;
+}
+
+/** Welche Fassung der Anwendung läuft (aus dem Build). */
+export interface Version {
+  version: string | null;
+  buildZeit: string | null;
+  commit: string | null;
+  branch: string | null;
+  commitZeit: string | null;
+  geaendert: boolean;
+  tarifversionen: string[];
 }
 
 export type Phase = "EINGANG" | "KLAEREN" | "ABGEGEBEN" | "ERGEBNIS";
