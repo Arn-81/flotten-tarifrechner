@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Beendet die laufende Flotte-Anwendung sauber (Datenbank wird ordentlich geschlossen).
 
