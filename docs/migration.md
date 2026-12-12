@@ -1,5 +1,7 @@
 # Datenmigration aus den Access-Datenbanken (Variante C)
 
+Schritt-für-Schritt-Anleitung für den echten Lauf unter Windows: [migration-anleitung.md](migration-anleitung.md).
+
 Grundlage ist die Analyse „Datenmigration – Analyse und Vorgehen“, Kapitel 13 (Projektordner, nicht im Repository).
 Variante C bedeutet:
 
