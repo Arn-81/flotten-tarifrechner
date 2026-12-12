@@ -2,10 +2,14 @@ package de.flotte.app.stammdaten;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,13 +61,49 @@ public class StammdatenController {
         }
     }
 
+    /** Eine Seite einer Liste und die Gesamtzahl der Treffer. */
+    public record Seite<T>(List<T> eintraege, long gesamt, int seite, int groesse) {
+        static <E, T> Seite<T> von(Page<E> p, Function<E, T> abbild) {
+            return new Seite<>(p.getContent().stream().map(abbild).toList(), p.getTotalElements(), p.getNumber(),
+                    p.getSize());
+        }
+    }
+
+    static final int MAX_SEITE = 200;
+
+    static String suchbegriff(String suche) {
+        return suche == null ? "" : suche.trim().toLowerCase();
+    }
+
+    static PageRequest seite(int seite, int groesse, Sort sortierung) {
+        return PageRequest.of(Math.max(0, seite), Math.min(Math.max(1, groesse), MAX_SEITE), sortierung);
+    }
+
     @GetMapping("/vermittler")
-    public List<VermittlerDaten> vermittler(@RequestParam(required = false) String suche) {
-        String s = suche == null ? "" : suche.trim().toLowerCase();
-        return vermittler.findAll().stream()
-                .filter(v -> s.isEmpty() || v.getVermittlerNr().contains(s) || v.getName().toLowerCase().contains(s))
-                .sorted(Comparator.comparing(Vermittler::getVermittlerNr))
-                .map(VermittlerDaten::von).toList();
+    public Seite<VermittlerDaten> vermittler(@RequestParam(required = false) String suche,
+                                             @RequestParam(defaultValue = "0") int seite,
+                                             @RequestParam(defaultValue = "50") int groesse) {
+        return Seite.von(vermittler.suchen(suchbegriff(suche), seite(seite, groesse, Sort.by("vermittlerNr"))),
+                VermittlerDaten::von);
+    }
+
+    /** Vorschlaege fuer Suchfelder (Vermittlerauswahl): die ersten Treffer zu Nummer oder Name. */
+    @GetMapping("/vermittler/auswahl")
+    public List<VermittlerDaten> vermittlerAuswahl(@RequestParam(required = false) String suche,
+                                                   @RequestParam(defaultValue = "20") int anzahl) {
+        return vermittler.suchen(suchbegriff(suche), seite(0, anzahl, Sort.by("name", "vermittlerNr")))
+                .map(VermittlerDaten::von).getContent();
+    }
+
+    @GetMapping("/vermittler/{id}")
+    public VermittlerDaten vermittlerEinzeln(@PathVariable Long id) {
+        return VermittlerDaten.von(vermittler.findById(id)
+                .orElseThrow(() -> new Fehler.NichtGefunden("Vermittler nicht vorhanden")));
+    }
+
+    @GetMapping("/vermittler/organisationseinheiten")
+    public List<String> organisationseinheiten() {
+        return vermittler.organisationseinheiten();
     }
 
     @PostMapping("/vermittler")
@@ -200,13 +240,11 @@ public class StammdatenController {
     }
 
     @GetMapping("/rahmenvertraege")
-    public List<RahmenvertragDaten> rahmenvertraege(@RequestParam(required = false) String suche) {
-        String s = suche == null ? "" : suche.trim().toLowerCase();
-        return rahmenvertraege.findAll().stream()
-                .filter(r -> s.isEmpty() || r.getRahmenpolice().contains(s)
-                        || r.getKundeName().toLowerCase().contains(s))
-                .sorted(Comparator.comparing(Rahmenvertrag::getRahmenpolice))
-                .map(RahmenvertragDaten::von).toList();
+    public Seite<RahmenvertragDaten> rahmenvertraege(@RequestParam(required = false) String suche,
+                                                     @RequestParam(defaultValue = "0") int seite,
+                                                     @RequestParam(defaultValue = "50") int groesse) {
+        return Seite.von(rahmenvertraege.suchen(suchbegriff(suche), seite(seite, groesse, Sort.by("rahmenpolice"))),
+                RahmenvertragDaten::von);
     }
 
     @PostMapping("/rahmenvertraege")

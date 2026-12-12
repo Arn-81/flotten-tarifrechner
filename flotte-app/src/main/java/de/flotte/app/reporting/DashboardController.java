@@ -62,21 +62,29 @@ public class DashboardController {
                             List<Option> ansichtAls, int standardJahrAnbahnung, int standardJahrSanierung) {
     }
 
+    static String agenturText(Vermittler v) {
+        return "Agentur " + v.getName() + " (" + v.getVermittlerNr() + ")";
+    }
+
     @GetMapping("/sicht")
     public SichtInfo sicht(@RequestParam(required = false) String ansichtAls) {
         Sicht s = sichten.ermitteln(ansichtAls);
         boolean intern = sichten.ermitteln(null).zentrale();
-        List<Option> optionen = List.of();
+        List<Option> optionen = new java.util.ArrayList<>();
         if (intern) {
-            List<Vermittler> alle = vermittler.findAll();
-            optionen = new java.util.ArrayList<>();
+            // Agenturen (rund 130.000) stehen nicht in der Liste, sondern werden ueber das Suchfeld gewaehlt
+            // (/api/stammdaten/vermittler/auswahl); nur die gewaehlte kommt als Eintrag dazu.
             optionen.add(new Option("", "Gesamtsicht (Zentrale)"));
-            for (String o : alle.stream().map(Vermittler::getOrganisationseinheit)
-                    .filter(o -> o != null && !o.isBlank()).distinct().sorted().toList()) {
+            for (String o : vermittler.organisationseinheiten()) {
                 optionen.add(new Option("orga:" + o, "Führungskraft " + o));
             }
-            for (Vermittler v : alle.stream().sorted(Comparator.comparing(Vermittler::getName)).toList()) {
-                optionen.add(new Option("agentur:" + v.getId(), "Agentur " + v.getName() + " (" + v.getVermittlerNr() + ")"));
+            if (ansichtAls != null && ansichtAls.startsWith("agentur:")) {
+                try {
+                    vermittler.findById(Long.parseLong(ansichtAls.substring("agentur:".length()))).ifPresent(v ->
+                            optionen.add(new Option(ansichtAls, agenturText(v))));
+                } catch (NumberFormatException e) {
+                    // ungueltige Auswahl: Sicht oben hat bereits abgelehnt oder Gesamtsicht geliefert
+                }
             }
         }
         var fa = anbahnung.filterwerte(s);

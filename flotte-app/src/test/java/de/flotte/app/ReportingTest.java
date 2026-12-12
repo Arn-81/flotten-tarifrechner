@@ -184,14 +184,16 @@ class ReportingTest {
                 LESER, null, 403);
         aufruf(get("/api/dashboard/sanierung"), LESER, null, 403);
         // Testansicht als Agentur zeigt auch dem Underwriter nur die Agenturzahlen
+        // Agenturen stehen nicht in der Auswahlliste, sie werden ueber das Suchfeld gefunden
         JsonNode v = holen("/api/dashboard/sicht", UW).get("ansichtAls");
-        String agentur = null;
         for (JsonNode o : v) {
-            if (o.get("text").asString().contains("Sonnenberg")) {
-                agentur = o.get("wert").asString();
-            }
+            assertThat(o.get("wert").asString()).doesNotStartWith("agentur:");
         }
-        assertThat(agentur).isNotNull();
+        JsonNode treffer = holen("/api/stammdaten/vermittler/auswahl?suche=Sonnenberg", UW);
+        assertThat(treffer.size()).isEqualTo(1);
+        String agentur = "agentur:" + treffer.get(0).get("id").asLong();
+        assertThat(holen("/api/dashboard/sicht?ansichtAls=" + agentur, UW).get("ansichtAls").toString())
+                .contains("Sonnenberg");
         JsonNode a = holen("/api/dashboard/anbahnung?jahr=0&ansichtAls=" + agentur, UW);
         assertThat(a.get("sicht").get("vorschau").asBoolean()).isTrue();
         assertThat(a.get("bericht").get("gruende").size()).isZero();

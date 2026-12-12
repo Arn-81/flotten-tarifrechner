@@ -121,7 +121,15 @@ class AngebotsstreckeTest {
     @Test
     @Order(2)
     void anfrageAnlegenMitRegeln() throws Exception {
-        makler = aufruf(get("/api/stammdaten/vermittler?suche=makler"), UW, null, 200).get(0).get("id").asLong();
+        JsonNode seite = aufruf(get("/api/stammdaten/vermittler?suche=makler&groesse=1"), UW, null, 200);
+        assertThat(seite.get("groesse").asInt()).isEqualTo(1);
+        assertThat(seite.get("eintraege")).hasSize(1);
+        makler = seite.get("eintraege").get(0).get("id").asLong();
+        // Vorschlaege fuer das Suchfeld und Einzelabruf
+        JsonNode vorschlaege = aufruf(get("/api/stammdaten/vermittler/auswahl?suche=MAKLER&anzahl=5"), UW, null, 200);
+        assertThat(vorschlaege.size()).isBetween(1, 5);
+        assertThat(aufruf(get("/api/stammdaten/vermittler/" + makler), UW, null, 200).get("id").asLong())
+                .isEqualTo(makler);
         aufruf(post("/api/anfragen"), LESER, "{\"rahmenpolice\":\"40-9999901-10\",\"flottenname\":\"X\"}", 403);
 
         JsonNode f = aufruf(post("/api/anfragen"), UW, "{\"rahmenpolice\":\"40-99\",\"flottenname\":\"\"}", 400);

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { euro, prozentZeigen, zahlZeigen } from "../../format";
 import { datum, Meldungen, klickZeile } from "../hilfen";
 import { fehlerText, holen } from "../schnittstelle";
+import { VermittlerSuche } from "../vermittlerwahl";
 import { gehe } from "../Shell";
 import { StandMarke } from "../sanierung/Sanierung";
 import AnbahnungSicht from "./AnbahnungSicht";
@@ -146,6 +147,14 @@ export default function Kennzahlen({ teile }: { teile: string[] }) {
               {info.ansichtAls.map((o) => <option key={o.wert} value={o.wert}>{o.text}</option>)}
             </select>
           </label>
+        )}
+        {info.ansichtAls.length > 0 && (
+          <div className="agentur-wahl" title="Agentur über Nummer oder Name suchen und die Kennzahlen so ansehen, wie diese Agentur sie sieht.">
+            <span>oder als Agentur</span>
+            <VermittlerSuche id={ansichtAls.startsWith("agentur:") ? Number(ansichtAls.slice(8)) : null}
+              platzhalter="Agentur suchen …"
+              onChange={(id) => { if (id != null) { setAnsichtAls(`agentur:${id}`); setDrill(null); } }} />
+          </div>
         )}
       </div>
 

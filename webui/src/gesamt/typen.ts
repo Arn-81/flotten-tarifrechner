@@ -250,3 +250,11 @@ export interface AuditZeile {
   benutzer: string;
   zeitpunkt: string;
 }
+
+/** Eine Seite einer serverseitig geblätterten Liste. */
+export interface Seite<T> {
+  eintraege: T[];
+  gesamt: number;
+  seite: number;
+  groesse: number;
+}

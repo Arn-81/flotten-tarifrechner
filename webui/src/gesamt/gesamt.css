@@ -315,3 +315,14 @@ nav.schrittnav a { padding: 0.35rem 0.55rem; }
 nav.schrittnav ol { gap: 0.1rem; }
 nav.schrittnav { font-size: var(--gr-text); }
 nav.schrittnav .nr { width: 1.2rem; height: 1.2rem; }
+
+/* Blättern in langen Stammdatenlisten und Vermittler-Suchfeld */
+.blaettern { display: flex; align-items: center; gap: 0.4rem; justify-content: flex-end; margin: 0 0 0.5rem; }
+.blaettern .leise { margin-right: 0.4rem; }
+.vermittler-suche { position: relative; display: flex; flex-direction: column; gap: 0.2rem; }
+.vermittler-suche input { width: 100%; box-sizing: border-box; }
+.vermittler-suche .vorschlaege { position: absolute; top: 2.1rem; left: 0; right: 0; z-index: 5; margin: 0; padding: 0.2rem 0; list-style: none; background: #fff; border: 1px solid var(--rand); border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); max-height: 22rem; overflow-y: auto; }
+.vermittler-suche .vorschlaege li { padding: 0.3rem 0.6rem; cursor: pointer; }
+.vermittler-suche .vorschlaege li.leise { cursor: default; }
+.vermittler-suche .vorschlaege li.markiert { background: var(--rand-leicht); }
+.kennzahlen-filter .agentur-wahl { display: flex; flex-direction: column; gap: 2px; font-size: var(--gr-klein); color: var(--leise); min-width: 18rem; }
