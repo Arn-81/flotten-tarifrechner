@@ -5,6 +5,8 @@ import { euro, isoDatum, prozentZeigen, zahlLesen, zahlZeigen } from "./format";
 import { ZahlFeld } from "./eingaben";
 import FahrzeugListe from "./FahrzeugListe";
 import { bezeichnungOhneNummer, schrittVonGruppe, sichtbar, wichtig, type Schritt } from "./gesamtregeln";
+import { motion } from "motion/react";
+import { FEDER } from "./gesamt/erscheinung";
 import type {
   Befund,
   Bestaetigungen,
@@ -297,6 +299,7 @@ export default function App({ einbettung, kopf, probe }: { einbettung?: Einbettu
           const offen = offeneFelder(ergebnis?.befunde, katalog, x);
           return (
             <button key={x} className={schritt === x ? "aktiv" : ""} onClick={() => setSchritt(x)} disabled={x === "ergebnis" && ergebnis?.status !== "FERTIG"}>
+              {schritt === x && <motion.span layoutId="rechner-reiter" className="reiter-marke" transition={FEDER} />}
               {n + 1}. {SCHRITT_TEXT[x]}
               {offen > 0 && <span className="zaehler" title="Felder prüfen">{offen}</span>}
             </button>

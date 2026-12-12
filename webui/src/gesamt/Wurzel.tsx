@@ -1,3 +1,4 @@
+import { MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 import App from "../App";
 import Anmeldung from "./Anmeldung";
@@ -13,7 +14,11 @@ export default function Wurzel() {
   // Rückmelde-Link für Vermittler aus der Aktionsmail: ohne Anmeldung
   const link = window.location.hash.match(/^#\/rueckmeldung\/([0-9a-f]{48})$/);
   if (link) return <Rueckmeldung token={link[1]} />;
-  return <Anwendung />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <Anwendung />
+    </MotionConfig>
+  );
 }
 
 function Anwendung() {
