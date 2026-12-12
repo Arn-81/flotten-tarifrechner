@@ -19,6 +19,12 @@ ansehen und Proberechnungen machen, aber nichts speichern.
 Ein Benutzer kann mehrere Rollen haben (z. B. `SACHBEARBEITUNG` und `SANIERUNG`). Dann gelten alle
 passenden Handbücher.
 
+## Word-Fassung
+
+Alle Handbücher gibt es auch als Word-Datei im Ordner [`word/`](word/), dazu eine Gesamtausgabe
+(`Benutzerhandbuch_Flotte_komplett.docx`). Nach Änderungen an den Markdown-Dateien neu erzeugen mit
+`python3 tools/handbuch/word/word_erzeugen.py` (braucht pandoc und python-docx).
+
 ## Übungsumgebung
 
 Alle Beispiele und Bildschirmfotos stammen aus der Anwendung mit den **erfundenen Demo-Daten**. Damit
