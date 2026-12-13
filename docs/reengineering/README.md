@@ -1,6 +1,6 @@
 # Fachliches Reengineering
 
-Analyse der Altanwendung (Access, Excel, VBA) und Umsetzungsstand der Flotten-App, Stand 13.12.2026.
+Gegliedert in drei Teile: A heutige Lösung (Access, Excel, VBA), B neue Flotten-App, C offene Punkte zum Fertigbauen und Optimieren. Stand 13.12.2026.
 
 | Datei | Inhalt |
 |---|---|
