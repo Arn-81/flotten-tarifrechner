@@ -1,0 +1,42 @@
+FLOTTE AUF DEM FIRMENRECHNER (ohne Installation, ohne Adminrechte)
+==================================================================
+
+Inhalt des Ordners
+  flotte-app.jar        die Anwendung
+  jre\                  Java 21 (nur entpackt, nicht installiert)
+  Flotte-starten.cmd    startet die Anwendung und oeffnet den Browser
+  Flotte-beenden.cmd    beendet die Anwendung sauber
+  daten\                entsteht beim ersten Start: Datenbank, Mails (.eml), Protokoll
+
+1. Einrichten (einmalig)
+  - ZIP vor dem Entpacken freigeben: Rechtsklick auf die ZIP > Eigenschaften > unten "Zulassen" anhaken > OK.
+    (Sonst fragt Windows bei jedem Start nach.)
+  - In einen eigenen Ordner entpacken, z. B. C:\Users\<Name>\Flotte  (nicht unter "Programme").
+  - Fehlt der Ordner "jre": Java 21 JRE fuer Windows x64 als ZIP herunterladen
+    (https://adoptium.net/de/temurin/releases/?version=21&os=windows&arch=x64&package=jre),
+    entpacken und den entstandenen Ordner (z. B. "jdk-21.0.x+y-jre") in "jre" umbenennen,
+    so dass es jre\bin\java.exe gibt. Ohne "jre" wird ein vorhandenes Java 21 (JAVA_HOME/PATH) genommen.
+
+2. Starten
+  - Doppelklick auf Flotte-starten.cmd. Es oeffnet sich ein schwarzes Fenster und nach einigen Sekunden der
+    Browser mit http://localhost:8080. Das schwarze Fenster offen lassen (darf minimiert werden).
+  - Ist die Anwendung schon gestartet, oeffnet ein weiterer Doppelklick nur den Browser.
+  - Anmeldung: Demo-Benutzer uw1 / flotte123. Das Admin-Passwort steht nach dem ersten Start in daten\flotte.log
+    (Zeile "Erster Start: Benutzer 'admin' mit Passwort ..."). Bitte nach der ersten Anmeldung aendern.
+
+3. Beenden
+  - In der Anwendung "Betrieb > Anwendung beenden" oder Doppelklick auf Flotte-beenden.cmd.
+  - Das Fenster einfach zu schliessen geht auch; es geht nichts verloren, sauberer ist aber einer der beiden Wege.
+
+4. Datensicherung
+  - Anwendung beenden, dann den Ordner "daten" kopieren. Zum Zuruecksetzen "daten" loeschen.
+  - Fuer ein Update nur flotte-app.jar austauschen; "daten" bleibt erhalten.
+
+Hinweise
+  - Die Anwendung ist nur von diesem Rechner aus erreichbar (127.0.0.1). Es erscheint kein Firewall-Dialog.
+  - Es wird nichts aus dem Internet geladen; Proxy-Einstellungen spielen keine Rolle.
+  - Port 8080 belegt? Vor dem Start in einer Eingabeaufforderung "set FLOTTE_PORT=8090" setzen und
+    Flotte-starten.cmd aus derselben Eingabeaufforderung aufrufen (gilt dann auch fuer Flotte-beenden.cmd).
+  - Startet nichts und meldet Windows "Diese App wurde von Ihrem Systemadministrator blockiert", verhindert eine
+    Firmenrichtlinie (AppLocker) Programme aus dem Benutzerordner. Das kann nur die IT freigeben
+    (Freigabe fuer jre\bin\java.exe in diesem Ordner).

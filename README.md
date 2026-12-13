@@ -38,6 +38,9 @@ Gesamtanwendung lokal (H2-Datei unter `./daten`, Mails als `.eml`, Demo-Benutzer
 java -jar flotte-app/target/flotte-app-0.1.0-SNAPSHOT.jar
 ```
 
+Auf einem Firmenrechner ohne Adminrechte (portables Paket mit eigener Java-Laufzeit, nur `localhost`): siehe
+[Betrieb auf dem Firmenrechner](docs/firmenrechner.md).
+
 Mit PostgreSQL und Test-Postfach: `docker compose up -d`, dann zusätzlich `--spring.profiles.active=postgres`.
 
 Nur den Kern bauen und testen: `mvn -pl tarifkern test`.

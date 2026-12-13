@@ -136,3 +136,23 @@ flotte:
     schluessel: ${FLOTTE_MIGRATION_SCHLUESSEL:}   # Pflicht bei anonymisieren=true, mind. 12 Zeichen
     bericht-ordner: ./daten-migration/berichte
     # anbahnung: Pfad zur AnbahnungsDB…accdb, sanierung: Pfad zur BAP-Datenbank…accdb, excel-ordner: optional
+
+---
+# Firmenrechner ohne Adminrechte (tools/firmenrechner, docs/firmenrechner.md): nur von diesem Rechner aus
+# erreichbar (kein Firewall-Dialog), H2 ohne AUTO_SERVER (öffnet sonst einen zweiten Port), Port über FLOTTE_PORT,
+# Protokoll zusätzlich in ./daten/flotte.log (dort steht beim ersten Start auch das Admin-Passwort).
+spring:
+  config:
+    activate:
+      on-profile: firmenrechner
+  datasource:
+    url: jdbc:h2:file:./daten/flotte;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;WRITE_DELAY=0
+server:
+  address: 127.0.0.1
+  port: ${FLOTTE_PORT:8080}
+logging:
+  file:
+    name: ./daten/flotte.log
+flotte:
+  sanierung:
+    oeffentliche-adresse: http://localhost:${FLOTTE_PORT:8080}
