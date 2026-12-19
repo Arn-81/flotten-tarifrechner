@@ -9,6 +9,7 @@ import Host from "./Host";
 import Import from "./Import";
 import Mails from "./Mails";
 import MassnahmeDetail from "./MassnahmeDetail";
+import { gewaehltesJahr, jahrWaehlen, mitJahr } from "./jahrwahl";
 import type { MailArt, Uebersicht, Zeile } from "./typen";
 
 /** Die sieben Schritte des Jahresablaufs; die Navigation zeigt sie in derselben Reihenfolge wie die Übersicht. */
@@ -26,11 +27,23 @@ const SCHRITTE: { schluessel: string; nr: number; text: string; ziel: string; ak
 export default function Sanierung({ teile }: { teile: string[] }) {
   const seite = teile[0] ?? "";
   const [anzahl, setAnzahl] = useState<Record<string, number>>({});
+  const [jahre, setJahre] = useState<number[]>([]);
+  const [jahr, setJahr] = useState<number | null>(gewaehltesJahr());
   useEffect(() => {
-    holen<Uebersicht>("/api/sanierung/uebersicht")
-      .then((u) => setAnzahl(Object.fromEntries(u.schritte.map((s) => [s.schluessel, s.anzahl]))))
-      .catch(() => setAnzahl({}));
-  }, [teile.join("/")]); // eslint-disable-line react-hooks/exhaustive-deps
+    holen<Uebersicht>(mitJahr("/api/sanierung/uebersicht"))
+      .then((u) => {
+        setJahre(u.jahre);
+        if (!u.jahre.includes(u.jahr)) { wechseln(null); return; } // gewählte Runde gibt es nicht mehr
+        setAnzahl(Object.fromEntries(u.schritte.map((s) => [s.schluessel, s.anzahl])));
+      })
+      .catch(() => { setAnzahl({}); if (gewaehltesJahr() != null) wechseln(null); });
+  }, [teile.join("/"), jahr]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Andere Runde wählen; null = neueste Runde. Die Seiten werden über ihren key neu geladen. */
+  function wechseln(j: number | null) {
+    jahrWaehlen(j);
+    setJahr(j);
+  }
+  const neueste = jahre[0];
   return (
     <>
       <nav className="schrittnav" aria-label="Ablauf Sanierung">
@@ -50,17 +63,25 @@ export default function Sanierung({ teile }: { teile: string[] }) {
           })}
         </ol>}
         <span className="luecke" />
+        {jahre.length > 1 && (
+          <label className="jahrwahl">
+            <span className="unsichtbar">Aktionsrunde</span>
+            <select value={jahr ?? neueste} onChange={(e) => wechseln(Number(e.target.value) === neueste ? null : Number(e.target.value))}>
+              {jahre.map((j) => <option key={j} value={j}>Aktionsrunde {j}</option>)}
+            </select>
+          </label>
+        )}
         <a className={seite === "liste" && !teile[1] ? "aktiv" : ""} href="#/sanierung/liste">Alle Maßnahmen</a>
         <a className={seite === "einstellungen" ? "aktiv" : ""} href="#/sanierung/einstellungen">Einstellungen</a>
       </nav>
-      {seite === "" && <Ablauf />}
-      {seite === "import" && <Import />}
-      {seite === "mails" && <Mails key={teile[1]} art={(teile[1] ?? "AKTIONSMAIL") as MailArt} />}
-      {seite === "fristen" && <Fristen />}
-      {seite === "liste" && <Liste key={teile[1] ?? ""} filter={teile[1] ?? ""} />}
+      {seite === "" && <Ablauf key={jahr ?? ""} />}
+      {seite === "import" && <Import key={jahr ?? ""} />}
+      {seite === "mails" && <Mails key={`${teile[1]}-${jahr ?? ""}`} art={(teile[1] ?? "AKTIONSMAIL") as MailArt} />}
+      {seite === "fristen" && <Fristen key={jahr ?? ""} />}
+      {seite === "liste" && <Liste key={`${teile[1] ?? ""}-${jahr ?? ""}`} filter={teile[1] ?? ""} />}
       {seite === "m" && teile[1] && <MassnahmeDetail key={teile[1]} id={Number(teile[1])} />}
       {seite === "host" && <Host />}
-      {seite === "einstellungen" && <Einstellungen />}
+      {seite === "einstellungen" && <Einstellungen key={jahr ?? ""} neuesteRunde={neueste} angelegt={(j) => { wechseln(null); setJahre((a) => [j, ...a]); }} />}
     </>
   );
 }
@@ -69,7 +90,7 @@ function Ablauf() {
   const [u, setU] = useState<Uebersicht | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   useEffect(() => {
-    holen<Uebersicht>("/api/sanierung/uebersicht").then(setU).catch((e) => setFehler(fehlerText(e)));
+    holen<Uebersicht>(mitJahr("/api/sanierung/uebersicht")).then(setU).catch((e) => setFehler(fehlerText(e)));
   }, []);
   if (fehler) return <Meldungen fehler={fehler} />;
   if (!u) return <div className="laden">Lade …</div>;
@@ -147,7 +168,7 @@ function Liste({ filter }: { filter: string }) {
     const t = setTimeout(() => {
       const q = new URLSearchParams({ filter });
       if (suche.trim()) q.set("suche", suche.trim());
-      holen<Zeile[]>(`/api/sanierung/massnahmen?${q}`).then(setZeilen).catch((e) => setFehler(fehlerText(e)));
+      holen<Zeile[]>(mitJahr(`/api/sanierung/massnahmen?${q}`)).then(setZeilen).catch((e) => setFehler(fehlerText(e)));
     }, 200);
     return () => clearTimeout(t);
   }, [filter, suche]);

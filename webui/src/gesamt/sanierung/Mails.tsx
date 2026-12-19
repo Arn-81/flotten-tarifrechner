@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { datum, Meldungen } from "../hilfen";
 import { AppFehler, fehlerText, holen, senden } from "../schnittstelle";
+import { mitJahr } from "./jahrwahl";
 import { gehe } from "../Shell";
 import type { Entwurf, MailArt, MailKandidat, Versandergebnis } from "./typen";
 
@@ -22,7 +23,7 @@ export default function Mails({ art }: { art: MailArt }) {
   const [fehler, setFehler] = useState<{ text: string; meldungen: string[] } | null>(null);
 
   function laden() {
-    holen<MailKandidat[]>(`/api/sanierung/mails/kandidaten?art=${art}`)
+    holen<MailKandidat[]>(mitJahr(`/api/sanierung/mails/kandidaten?art=${art}`))
       .then((k) => {
         setKandidaten(k);
         setGewaehlt(new Set(k.filter((x) => !x.hindernis).map((x) => x.id)));

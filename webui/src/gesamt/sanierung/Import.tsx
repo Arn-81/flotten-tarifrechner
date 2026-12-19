@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Meldungen } from "../hilfen";
 import { AppFehler, fehlerText, hochladen, senden } from "../schnittstelle";
+import { mitJahr } from "./jahrwahl";
 import { gehe } from "../Shell";
 import type { ImportErgebnis, ZeilenStatus } from "./typen";
 
@@ -30,7 +31,7 @@ export default function Import() {
     try {
       const f = new FormData();
       f.append("datei", datei);
-      const r = await hochladen<ImportErgebnis>(`/api/sanierung/import/${art}`, f);
+      const r = await hochladen<ImportErgebnis>(mitJahr(`/api/sanierung/import/${art}`), f);
       if (art === "pruefen") {
         setPruefung(r);
         setErgebnis(null);
@@ -48,7 +49,7 @@ export default function Import() {
   async function jahresanlage() {
     setFehler(null);
     try {
-      const r = await senden<{ anzahl: number }>("POST", "/api/sanierung/jahresanlage");
+      const r = await senden<{ anzahl: number }>("POST", mitJahr("/api/sanierung/jahresanlage"));
       setInfo(r.anzahl === 0 ? "Alle aktiven Rahmenverträge haben bereits eine Maßnahme." : `${r.anzahl} Maßnahmen „keine Aktion“ angelegt.`);
     } catch (e) {
       setFehler({ text: fehlerText(e), meldungen: [] });
@@ -63,7 +64,7 @@ export default function Import() {
       <div className="seitenkopf">
         <h2>AKK-Excel einlesen</h2>
         <span className="luecke" />
-        <a href="/api/sanierung/import/vorlage"><button>Vorlage mit Bestand herunterladen</button></a>
+        <a href={mitJahr("/api/sanierung/import/vorlage")}><button>Vorlage mit Bestand herunterladen</button></a>
       </div>
       <section className="karte">
         <ol className="schrittfolge">

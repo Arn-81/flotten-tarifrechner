@@ -226,6 +226,7 @@ nav.schrittnav .nr { display: inline-flex; align-items: center; justify-content:
 nav.schrittnav a.aktiv .nr { background: var(--akzent-farbe); color: var(--akzent-auf); }
 nav.schrittnav .zaehl { font-size: var(--gr-klein); font-weight: 600; background: var(--warn-ton); color: var(--warn); border-radius: 999px; padding: 0 0.5rem; font-variant-numeric: tabular-nums; }
 nav.schrittnav .luecke { flex: 1; }
+nav.schrittnav .jahrwahl select { padding: 0.35rem 0.6rem; border: none; border-radius: 10px; background: var(--karte); color: var(--text); font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: var(--schatten-segment); cursor: pointer; }
 ol.ablauf { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
 ol.ablauf li { position: relative; padding: 0; background: var(--karte); border: 1px solid var(--hair); border-radius: var(--r-l); box-shadow: var(--schatten); cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
 ol.ablauf li:hover { box-shadow: 0 0 0 2px var(--akzent-ton-2), var(--schatten); }
