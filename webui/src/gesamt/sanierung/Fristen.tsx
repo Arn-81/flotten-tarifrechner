@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { datum, Meldungen } from "../hilfen";
 import { fehlerText, holen, senden } from "../schnittstelle";
+import { mitJahr } from "./jahrwahl";
 import { gehe } from "../Shell";
 import type { Ausfuehrung, FristZeile } from "./typen";
 
@@ -21,7 +22,7 @@ export default function Fristen() {
   const [fehler, setFehler] = useState<string | null>(null);
 
   function laden() {
-    holen<FristZeile[]>("/api/sanierung/fristen")
+    holen<FristZeile[]>(mitJahr("/api/sanierung/fristen"))
       .then((z) => {
         setZeilen(z);
         setGewaehlt(new Set(z.filter((x) => x.lageCode === "FOLGE_FAELLIG").map((x) => x.massnahme.id)));
@@ -34,7 +35,7 @@ export default function Fristen() {
     setLaeuft(true);
     setFehler(null);
     try {
-      setErgebnis(await senden<Ausfuehrung[]>("POST", "/api/sanierung/fristen/ausfuehren", { ids: [...gewaehlt] }));
+      setErgebnis(await senden<Ausfuehrung[]>("POST", mitJahr("/api/sanierung/fristen/ausfuehren"), { ids: [...gewaehlt] }));
       setBestaetigen(false);
       laden();
     } catch (e) {

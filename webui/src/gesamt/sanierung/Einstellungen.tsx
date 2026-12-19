@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Meldungen } from "../hilfen";
 import { fehlerText, holen, senden } from "../schnittstelle";
+import { mitJahr } from "./jahrwahl";
 import { VertriebsbudgetKarte } from "./Budget";
 import type { Einstellungen as Daten, GrundDaten, RegelDaten, RundeDaten } from "./typen";
 
 /** Was sich je Jahr ändert: Fristen, Absender, Gründe-Katalog und Vorlauf für den Bot. */
-export default function Einstellungen() {
+/** neuesteRunde: höchstes angelegtes Jahr; angelegt: meldet eine neu angelegte Runde an den Bereich. */
+export default function Einstellungen({ neuesteRunde, angelegt }: { neuesteRunde?: number; angelegt?: (jahr: number) => void }) {
   const [d, setD] = useState<Daten | null>(null);
   const [runde, setRunde] = useState<RundeDaten | null>(null);
   const [regeln, setRegeln] = useState<RegelDaten[]>([]);
@@ -14,7 +16,7 @@ export default function Einstellungen() {
   const [ok, setOk] = useState<string | null>(null);
 
   function laden() {
-    holen<Daten>("/api/sanierung/einstellungen")
+    holen<Daten>(mitJahr("/api/sanierung/einstellungen"))
       .then((x) => { setD(x); setRunde(x.runde); setRegeln(x.regeln); setAktion((a) => a || x.aktionen[1]?.wert || ""); })
       .catch((e) => setFehler(fehlerText(e)));
   }
@@ -34,6 +36,7 @@ export default function Einstellungen() {
 
   if (!d || !runde) return fehler ? <Meldungen fehler={fehler} /> : <div className="laden">Lade …</div>;
   const gruende = d.gruende.filter((g) => g.aktion === aktion);
+  const naechste = Math.max(neuesteRunde ?? runde.jahr, runde.jahr) + 1;
   const zahl = (v: string) => (v === "" ? 0 : Number(v));
 
   async function grund(g: GrundDaten, aenderung: Partial<GrundDaten>) {
@@ -45,8 +48,11 @@ export default function Einstellungen() {
       <div className="seitenkopf">
         <h2>Einstellungen {runde.jahr}</h2>
         <span className="luecke" />
-        <button onClick={() => versuch(`Aktionsrunde ${runde.jahr + 1} angelegt.`, () => senden("POST", "/api/sanierung/einstellungen/jahr", { jahr: runde.jahr + 1 }))}>
-          Aktionsrunde {runde.jahr + 1} anlegen
+        <button onClick={() => versuch(`Aktionsrunde ${naechste} angelegt.`, async () => {
+          await senden("POST", "/api/sanierung/einstellungen/jahr", { jahr: naechste });
+          angelegt?.(naechste);
+        })}>
+          Aktionsrunde {naechste} anlegen
         </button>
       </div>
       <Meldungen fehler={fehler} />
