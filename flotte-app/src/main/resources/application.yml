@@ -24,7 +24,9 @@ spring:
     enabled: true
   servlet:
     multipart:
-      max-file-size: 20MB
+      # AKK-Flottenlisten sind über 20 MB groß; die Anfrage (max-request-size, Standard 10 MB) muss mitwachsen.
+      max-file-size: 100MB
+      max-request-size: 100MB
 
 tarifrechner:
   tarifversionen:
